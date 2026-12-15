@@ -1,6 +1,6 @@
 /* MyBadQuiz FX – synthesized sound effects (no audio files), confetti, particle bursts and 3D card tilt. */
 window.FX = (() => {
-  let ctx, mute = localStorage.getItem('qb_mute') === '1';
+  let ctx, mute = false; try { mute = localStorage.getItem('qb_mute') === '1'; } catch (e) {}
   let calm = false, vol = 1, musicOn = true;
   const ac = () => { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; };
   function tone(f, t0, d, type = 'sine', v = .12, f2) {
@@ -129,7 +129,7 @@ window.FX = (() => {
   document.addEventListener('click', e => { if (e.target.closest('.btn,.chip,nav button,.sw,.card,#theme,.dots i')) FX.sfx('click'); });
   const mb = document.getElementById('mute');
   const paint = () => { if (mb) mb.textContent = mute ? '🔇' : '🔊'; };
-  if (mb) mb.onclick = () => { mute = !mute; localStorage.setItem('qb_mute', mute ? '1' : '0'); paint(); if (!mute) S.click(); };
+  if (mb) mb.onclick = () => { mute = !mute; try { localStorage.setItem('qb_mute', mute ? '1' : '0'); } catch (e) {} paint(); if (!mute) S.click(); };
   paint();
   /* smooth animated background: drifting glow orbs (mouse parallax) + data packets gliding along the grid */
   const amb = document.createElement('canvas'); amb.id = 'amb';

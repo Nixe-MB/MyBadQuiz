@@ -1,4 +1,4 @@
-# MyBadQuiz - Exam Reviewer v1.7
+# MyBadQuiz - Exam Reviewer v1.8
 A new collection of quizzes!
 
 This website is for educational purposes only.
@@ -45,7 +45,17 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **APIs:** Wikipedia "Learn more", Web Speech read-aloud, Web Share for score cards, Screen Wake Lock, Fullscreen, PWA (installable, offline).
 - **Bug fixes:** overlapping toasts; sound spam when several events fire together; reset now clears everything; backups now include coins, shop items, quests and records; leaving an online game asks for confirmation; timed quizzes pause when you switch tabs; boss intro no longer rebuilds the DOM every frame; friendlier error handling.
 
-## New v1.7
+## New v1.8 (review and fixes)
+- **Finals fixed:** CSA Finals and LCD Finals shared an id with CSA and LCD, so their cards, bosses and mastery opened the wrong subject. They now have their own ids (`csa-finals`, `lcd-finals`).
+- **Question banks cleaned at load:** questions with no valid correct answer (4 Solid Edge placeholders) and exact duplicates are skipped automatically, so "undefined" answers can no longer appear.
+- **Multiplayer hardening:** everything received from other players is validated (numbers, settings, question order, power-up messages). Jumpscare/flashbang images are built safely and only accept real image data, never a link chosen by another player. PeerJS now ships in `lib/` (CDN kept as fallback).
+- **Local dates:** daily goal, quests, login bonus and the study heatmap now use your local date instead of UTC (they used to reset at 8 AM in the Philippines).
+- **Daily challenge** rewards (coins, badge) are given once per day; replays are practice only.
+- **Keyboard:** pressing Enter on a focused button no longer advances two questions.
+- **Offline/PWA:** all subjects are pre-cached, and a failed script request no longer returns the home page.
+- **Misc:** storage errors in the sound module no longer break start-up, apostrophes are escaped in HTML, safer leaderboard id, leaderboard tab race fixed, privacy text on the About page corrected, `<noscript>` message.
+
+## v1.7
 - **Avatar frames redrawn as real artwork:** 17 animated vector frames around the avatar instead of colored circles, e.g. a spiral galaxy with nebulae and orbiting planets, living flames, angel wings, demon horns, ocean waves, sakura branch, circuit board, thunder storm, 8-bit pixels, frost crystals, enchanted vine, royal crown and more. Live previews in the profile and shop.
 - **Online:** new **🤪 Super Chaos** mode (wobbling screen, flashbangs with a loud bang and sometimes players' faces, pop-up ads with fake close buttons, intensity levels), new power-ups (😱 Jumpscare, 💥 Flashbang, 📢 Ad storm, 🌀 Dizzy), host-controlled jumpscare permission, and a pre-game lineup showing every player's picture during the countdown.
 - **Picture vault** for jumpscare images (unlimited, stored on your device), with random online image and generated-face fallbacks; the image is stretched over the whole screen.

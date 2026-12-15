@@ -4,7 +4,7 @@
    The host chooses subjects, question count (5–100), power-up preset + which power-ups exist, timer and boss. */
 (() => {
 const { $, esc, shuf, app, modal, FX, sub, allQ, store, toast, close, subjChips, SUBJ } = QB;
-const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+const PEER_SRC = 'lib/peerjs.min.js', PEER_CDN = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const FALLBACK = ['🦊', '🐼', '🐸', '🐙', '🦄', '🐯'];
 const COUNTS = [5, 10, 15, 20, 30, 40, 50, 75, 100];
 const PU = {
@@ -19,11 +19,24 @@ PU.jumpscare = ['😱', 'Jumpscare', 'Sends a full-screen picture to everyone el
 const SAB = ['jumpscare', 'flashbang', 'adstorm', 'dizzy'];
 const POOL = { race: ['double', 'shield', 'freeze', 'steal', 'fifty', ...SAB], raid: ['double', 'shield', 'heal', 'fifty'] }; POOL.chaos = POOL.race;
 const KEYS = ['q', 'w', 'e'];
+/* everything that arrives from another player is untrusted: coerce it before it can reach innerHTML */
+const nz = (v, max = 1e6) => { v = Number(v); return Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : 0; };
+const MODES = ['race', 'raid', 'chaos'], PUS = ['off', 'classic', 'chaos'], LVLS = ['mild', 'normal', 'insane'], FXK = ['freeze', 'steal', 'scare', 'flash', 'ads', 'dizzy', 'loot', 'blocked'];
+const cleanCfg = c => {
+  const d = defCfg(); c = c && typeof c === 'object' ? c : {};
+  const known = new Set(SUBJ.map(s => s.id));
+  const puOn = {}; Object.keys(d.puOn).forEach(k => puOn[k] = c.puOn && c.puOn[k] ? 1 : 0);
+  return { mode: MODES.includes(c.mode) ? c.mode : 'race', sids: Array.isArray(c.sids) ? c.sids.filter(x => known.has(x)) : d.sids, n: COUNTS.includes(+c.n) ? +c.n : 10,
+    pu: PUS.includes(c.pu) ? c.pu : 'classic', puOn, timer: [0, 10, 20, 30].includes(+c.timer) ? +c.timer : 0, speed: c.speed ? 1 : 0, boss: nz(c.boss, 99), scare: c.scare ? 1 : 0,
+    chaos: { lvl: LVLS.includes(c.chaos && c.chaos.lvl) ? c.chaos.lvl : 'normal', wobble: c.chaos && c.chaos.wobble ? 1 : 0, flash: c.chaos && c.chaos.flash ? 1 : 0, faces: c.chaos && c.chaos.faces ? 1 : 0, ads: c.chaos && c.chaos.ads ? 1 : 0 } };
+};
+const cleanPs = p => ({ id: String(p.id || '').slice(0, 60), name: String(p.name || 'Player').slice(0, 14), av: QB.cleanAvatar(p.av), i: nz(p.i, 1000), score: nz(p.score), correct: nz(p.correct, 1000), wrong: nz(p.wrong, 1000), dmg: nz(p.dmg, 5000), done: !!p.done, hold: nz(p.hold, 9) });
 let R = null;
 const code5 = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random() * 32 | 0]).join('');
 const loadPeer = () => new Promise(res => {
   if (window.Peer) return res(true);
-  const s = document.createElement('script'); s.src = PEER_SRC; s.onload = () => res(!!window.Peer); s.onerror = () => res(false); document.head.append(s); setTimeout(() => res(!!window.Peer), 7000);
+  const add = (src, fail) => { const s = document.createElement('script'); s.src = src; s.onload = () => res(!!window.Peer); s.onerror = fail; document.head.append(s); };
+  add(PEER_SRC, () => add(PEER_CDN, () => res(false))); setTimeout(() => res(!!window.Peer), 9000);
 });
 /* transport: h = { ready(id, hostId), peer(id), msg(id,m), gone(id), fail(text) } */
 async function link(code, host, h) {
@@ -81,10 +94,10 @@ function hostMsg(id, m) {
     if (R.state !== 'lobby' || k >= 6) { R.link.send(id, { t: 'full' }); return; }
     R.players[id] = newPlayer(id, m.name, m.av, k); lobbyView(); broadcastLobby();
   } else if (m.t === 'p' && R.players[id]) {
-    Object.assign(R.players[id], { i: m.i, score: m.score, correct: m.correct, wrong: m.wrong, dmg: m.dmg, heal: m.heal, done: !!m.done, hold: m.hold, ms: m.ms });
+    Object.assign(R.players[id], { i: nz(m.i, 1000), score: nz(m.score), correct: nz(m.correct, 1000), wrong: nz(m.wrong, 1000), dmg: nz(m.dmg, 5000), heal: nz(m.heal, 1000), done: !!m.done, hold: nz(m.hold, 9), ms: nz(m.ms, 1e9) });
     if (m.done && !R.order.includes(id)) R.order.push(id);
     relay(); checkEnd();
-  } else if (m.t === 'to') { if (m.to === R.id) onFx(m.m); else R.link.send(m.to, m.m); }
+  } else if (m.t === 'to' && R.state === 'play' && R.players[m.to] && m.m && m.m.t === 'fx' && FXK.includes(m.m.k)) { const fx = { t: 'fx', k: m.m.k, from: id, src: m.m.src, n: nz(m.m.n, 60) }; if (m.to === R.id) onFx(fx); else R.link.send(m.to, fx); }
 }
 function team() {
   const ps = Object.values(R.players), dmg = ps.reduce((n, p) => n + (p.dmg || 0), 0), wrong = ps.reduce((n, p) => n + (p.wrong || 0), 0), heal = ps.reduce((n, p) => n + (p.heal || 0), 0);
@@ -131,12 +144,12 @@ function join(code) {
 }
 function guestMsg(m) {
   if (!R) return;
-  if (m.t === 'lobby') { R.players = {}; m.players.forEach(p => R.players[p.id] = { ...p, av: QB.cleanAvatar(p.av) }); R.cfg = m.cfg; R.hostId = m.host; if (R.state === 'end') { R.state = 'lobby'; R.g = null; R.view = null; R.team = null; } if (R.state === 'lobby') lobbyView(); }
+  if (m.t === 'lobby') { R.players = {}; (Array.isArray(m.players) ? m.players : []).slice(0, 6).forEach(p => { if (p && p.id) R.players[String(p.id)] = { id: String(p.id), name: String(p.name || 'Player').slice(0, 14), av: QB.cleanAvatar(p.av) }; }); R.cfg = cleanCfg(m.cfg); R.hostId = m.host; if (R.state === 'end') { R.state = 'lobby'; R.g = null; R.view = null; R.team = null; } if (R.state === 'lobby') lobbyView(); }
   else if (m.t === 'full') failView('That room is full or already started.');
-  else if (m.t === 'go') { R.state = 'play'; R.cfg = m.cfg; begin(m); }
-  else if (m.t === 'st') { R.view = m.ps.map(p => ({ ...p, av: QB.cleanAvatar(p.av) })); R.team = m.team; boardUpdate(); }
-  else if (m.t === 'fx') onFx(m);
-  else if (m.t === 'end') { R.state = 'end'; showResults(m.res); }
+  else if (m.t === 'go') { R.state = 'play'; R.cfg = cleanCfg(m.cfg); begin({ ...m, cfg: R.cfg }); }
+  else if (m.t === 'st') { R.view = (Array.isArray(m.ps) ? m.ps : []).slice(0, 6).map(cleanPs); const t = m.team; R.team = t && R.cfg.mode === 'raid' ? { hp: nz(t.hp), max: Math.max(1, nz(t.max)), hearts: nz(t.hearts, 30), H: Math.max(1, nz(t.H, 30)) } : null; boardUpdate(); }
+  else if (m.t === 'fx' && FXK.includes(m.k)) onFx({ t: 'fx', k: m.k, from: String(m.from || ''), src: m.src, n: nz(m.n, 60) });
+  else if (m.t === 'end' && m.res) { const r = m.res, rows = (Array.isArray(r.rows) ? r.rows : []).slice(0, 6).map(x => ({ ...cleanPs(x), first: !!x.first })); const t = r.team || {}; R.state = 'end'; showResults({ mode: MODES.includes(r.mode) ? r.mode : 'race', win: !!r.win, team: { hp: nz(t.hp), max: Math.max(1, nz(t.max)), hearts: nz(t.hearts, 30), H: Math.max(1, nz(t.H, 30)) }, rows }); }
 }
 
 /* ---------- lobby ---------- */
@@ -188,7 +201,9 @@ function countdown(done) {
 }
 function begin(m) {
   const map = new Map(allQ().map(q => [q.q, q])), c = m.cfg;
-  const list = m.qs.map(x => { const q = map.get(x.q); return q ? { ...q, ord: x.ord } : null; }).filter(Boolean);
+  const okOrd = o => Array.isArray(o) && o.length === 4 && [0, 1, 2, 3].every(i => o.includes(i));
+  const list = (Array.isArray(m.qs) ? m.qs : []).slice(0, 100).map(x => { const q = x && map.get(x.q); return q && q.o.length === 4 && okOrd(x.ord) ? { ...q, ord: x.ord.map(Number) } : null; }).filter(Boolean);
+  const bi = m.boss && typeof m.boss === 'object' ? m.boss : {}; m = { ...m, boss: { name: String(bi.name || 'Boss').slice(0, 30), icon: String(bi.icon || '👾').slice(0, 4), art: /^[a-z]{2,8}$/.test(bi.art || '') ? bi.art : 'eye', col: /^#[0-9a-fA-F]{6}$/.test(bi.col || '') ? bi.col : '#4fd1c5' }, bossMax: Math.max(1, nz(m.bossMax, 5000)), hearts: Math.max(1, nz(m.hearts, 30)) };
   if (!list.length) return failView('Your copy of the site is missing these questions. Everyone must use the same version.');
   R.c = c; R.boss = m.boss; R.bossMax = m.bossMax; R.hearts = m.hearts; R.state = 'play'; R.order = R.order || [];
   R.g = { list, i: 0, score: 0, correct: 0, wrong: 0, dmg: 0, heal: 0, streak: 0, inv: [], dbl: false, shield: false, frozen: 0, t0: Date.now(), qt: 0, picked: null, tm: null, gone: [], lastHp: m.bossMax };
@@ -297,7 +312,7 @@ function onFx(m) {
     if (G.shield) { G.shield = false; toast('🛡️ Your shield blocked a ' + m.k + '!'); FX.sfx('equip'); sendTo(m.from, { t: 'fx', k: 'blocked', from: R.id }); pusPaint(); return; }
     if (m.k === 'freeze') { G.frozen = Date.now() + 3000; const c = $('#qc'); if (c) c.classList.add('frozen'); setTimeout(() => { const c2 = $('#qc'); if (c2) c2.classList.remove('frozen'); }, 3000); toast('❄️ You were frozen for 3 seconds!'); FX.sfx('freezeHit'); }
     else { const n = Math.min(60, G.score); G.score -= n; toast('💣 A rival stole ' + n + ' points!'); FX.sfx('hurt'); sendTo(m.from, { t: 'fx', k: 'loot', n, from: R.id }); sendProg(G.done); }
-  } else if (m.k === 'loot') { G.score += m.n; toast('💣 You stole ' + m.n + ' points!'); FX.sfx('coin'); sendProg(G.done); }
+  } else if (m.k === 'loot') { G.score += nz(m.n, 60); m.n = nz(m.n, 60); toast('💣 You stole ' + m.n + ' points!'); FX.sfx('coin'); sendProg(G.done); }
   else if (m.k === 'blocked') toast('🛡️ Your sabotage was blocked.');
 }
 document.addEventListener('keydown', e => {

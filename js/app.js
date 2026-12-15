@@ -1,10 +1,24 @@
 /* MyBadQuiz engine – subjects are loaded from /data/*.js (window.SUBJECTS). No need to edit this file to add subjects. */
 (() => {
 'use strict';
-const SUBJ = window.SUBJECTS || [], FX = window.FX || { sfx() {}, confetti() {}, burst() {} };
+/* clean the question banks once: drop broken items (no valid answer), duplicates and duplicate subject ids */
+const SUBJ = (() => {
+  const seenId = new Set();
+  return (window.SUBJECTS || []).filter(s => s && s.id && Array.isArray(s.questions) && !seenId.has(s.id) && seenId.add(s.id)).map(s => {
+    const seen = new Set();
+    const questions = s.questions.filter(q => {
+      if (!Array.isArray(q) || typeof q[0] !== 'string' || !Array.isArray(q[1]) || q[1].length < 2) return false;
+      if (!Number.isInteger(q[2]) || q[2] < 0 || q[2] >= q[1].length) return false;
+      const k = q[0] + '|' + q[1].join('|'); if (seen.has(k)) return false; seen.add(k); return true;
+    }).map(q => [q[0], q[1], q[2], q[3] || 'See your handout.']);
+    return { ...s, questions };
+  }).filter(s => s.questions.length);
+})();
+const FX = window.FX || { sfx() {}, confetti() {}, burst() {} };
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app'), modal = $('#modal');
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dkey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); /* LOCAL date, not UTC */
 const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -80,7 +94,7 @@ const stop = () => { clearInterval(timer); clearInterval(qTimer); timer = qTimer
 /* ---------- mastery tracking (per question) ---------- */
 const mas = () => store.get('qb_mas', {});
 function track(q, ok) { const m = mas(), r = m[q] || { s: 0, c: 0, w: 0 }; r.s++; if (ok) { r.c++; r.w = 0; } else r.w = 1; m[q] = r; store.set('qb_mas', m);
-  const st = stats(), k = new Date().toISOString().slice(0, 10); st.t++; if (ok) st.c++; st.d[k] = (st.d[k] || 0) + 1;
+  const st = stats(), k = dkey(); st.t++; if (ok) st.c++; st.d[k] = (st.d[k] || 0) + 1;
   const ks = Object.keys(st.d).sort(); while (ks.length > 120) delete st.d[ks.shift()]; store.set('qb_stats', st);
   if (st.t % 50 === 0) { const r = 10 + (Math.random() * 50 | 0); QB.addCoins(r); toast('🎁 Mystery chest! +' + r + ' coins'); FX.sfx('coin'); } }
 const mlevel = r => !r ? 0 : r.w ? 1 : (r.c >= 2 && r.c / r.s >= .7) ? 3 : 2;
@@ -280,7 +294,7 @@ function go(t) {
 
 /* ---------- subjects ---------- */
 function viewSubjects() {
-  const h = hist(), total = SUBJ.reduce((n, s) => n + s.questions.length, 0), p = prog(), xpIn = p.xp % 200, st = stats(), got = st.d[new Date().toISOString().slice(0, 10)] || 0, acc = st.t ? Math.round(st.c / st.t * 100) : 0;
+  const h = hist(), total = SUBJ.reduce((n, s) => n + s.questions.length, 0), p = prog(), xpIn = p.xp % 200, st = stats(), got = st.d[dkey()] || 0, acc = st.t ? Math.round(st.c / st.t * 100) : 0;
   const cardHtml = (s, i, mix) => {
     const mine = mix ? h : h.filter(x => x.sid === s.id), best = mine.length ? Math.max(...mine.map(x => x.pct)) : null;
     const mm = mas(), mt = mix ? total : s.questions.length, mc = mix ? masteredCount() : s.questions.filter(q => mlevel(mm[q[0]]) === 3).length;
@@ -428,7 +442,7 @@ function spark(h) {
 }
 function heat() {
   const st = stats(), now = new Date(), cells = [];
-  for (let i = 34; i >= 0; i--) { const t = new Date(now); t.setDate(t.getDate() - i); const k = t.toISOString().slice(0, 10), n = st.d[k] || 0; cells.push(`<i class="hc l${n === 0 ? 0 : n < 10 ? 1 : n < 25 ? 2 : 3}" title="${k}: ${n} answered"></i>`); }
+  for (let i = 34; i >= 0; i--) { const t = new Date(now); t.setDate(t.getDate() - i); const k = dkey(t), n = st.d[k] || 0; cells.push(`<i class="hc l${n === 0 ? 0 : n < 10 ? 1 : n < 25 ? 2 : 3}" title="${k}: ${n} answered"></i>`); }
   return `<h3>Study activity</h3><div class="heat">${cells.join('')}</div><p class="sub" style="margin:6px 0 18px">${st.t} answers all time · ${st.t ? Math.round(st.c / st.t * 100) : 0}% correct</p>`;
 }
 function subjStats(h) {
@@ -628,7 +642,7 @@ function finish() {
     if (Q.mode === 'quiz' && total >= 25 && pct >= 80 && secs < 300) award('fast');
     if (won) { award('boss'); if (Q.flawless) award('flawless'); }
     if (boss) { QB.bossRecord(Q.boss, won, Q.score); if (won) QB.ev('bossWin'); QB.addCoins(won ? 40 : 5); }
-    if (Q.daily) { store.set('qb_daily', { date: new Date().toDateString(), score, total }); award('daily'); QB.addCoins(20); }
+    if (Q.daily) { const first = store.get('qb_daily', {}).date !== new Date().toDateString(); if (first) { store.set('qb_daily', { date: new Date().toDateString(), score, total }); award('daily'); QB.addCoins(20); } else toast('Daily reward already claimed today. Replays are just practice.'); }
     if (Q.mode === 'survival' && Q.ok > store.get('qb_hi', 0)) { store.set('qb_hi', Q.ok); toast('🏆 New survival record: ' + Q.ok); }
     addXP(boss ? (won ? 80 : 10) : pct >= 90 ? 50 : pct >= 70 ? 25 : 10); if (QB.lbPush) QB.lbPush();
   }
@@ -670,6 +684,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (!Q || Q.done || Q.paused || Q.mode === 'boss') return;
+  if (e.key === 'Enter' && /BUTTON|SELECT|^A$/.test(document.activeElement.tagName)) return; /* focused control handles Enter itself (avoids skipping a question) */
   const k = e.key.toLowerCase();
   if (/^[1-4]$/.test(k)) pick(+k - 1);
   else if ('abcd'.includes(k) && k.length === 1) pick('abcd'.indexOf(k));
@@ -682,7 +697,7 @@ document.addEventListener('keydown', e => {
 });
 
 Object.defineProperties(QB, { Q: { get: () => Q, set: v => { Q = v; } }, cfg: { get: () => cfg } });
-Object.assign(QB, { masteredCount, viewSubjects, O, $, esc, shuf, store, fmt, L, SUBJ, sub, bank, allQ, toast, addXP, award, track, app, modal, close, sw, subjChips, go, start, stop, finish, lvl, prog, mlevel, mas, stats, FX, BADGES, hist, dayStreak });
+Object.assign(QB, { dkey, masteredCount, viewSubjects, O, $, esc, shuf, store, fmt, L, SUBJ, sub, bank, allQ, toast, addXP, award, track, app, modal, close, sw, subjChips, go, start, stop, finish, lvl, prog, mlevel, mas, stats, FX, BADGES, hist, dayStreak });
 $('#cfg').onclick = openSettings; $('#kb').onclick = palette;
 applySet();
 })();

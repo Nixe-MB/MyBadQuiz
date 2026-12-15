@@ -22,7 +22,7 @@ const putSet = o => store.set('qb_set', { ...getSet(), ...o });
 const eq = () => ({ ship: 'classic', frame: 'none', ...store.get('qb_eq', {}) });
 const own = () => { if (QB.nixe()) return { ship: SHIPS.map(x => x.id), frame: Frames.ids }; const o = store.get('qb_own', {}); return { ship: ['classic', ...(o.ship || [])], frame: ['none', ...(o.frame || [])] }; };
 const coins = () => store.get('qb_coins', 0);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => QB.dkey();
 
 /* ---------- avatar ---------- */
 QB.me = () => { const a = getSet().avatar || { k: 'e', v: '🦊' }; let f = eq().frame; if (f === 'nixe' && !QB.nixe()) f = 'none'; return { ...a, f }; };
@@ -124,7 +124,7 @@ QB.bindQuests = () => {
 /* daily login bonus (grows with your streak) */
 (() => {
   const dl = store.get('qb_login', { d: '', n: 0 }), t = today(); if (dl.d === t) return;
-  const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10), n = dl.d === y ? dl.n + 1 : 1, extra = { 3: 50, 7: 150, 14: 300, 30: 600 }[n] || 0, bonus = 10 + Math.min(n, 7) * 5 + extra;
+  const y = QB.dkey(new Date(Date.now() - 864e5)), n = dl.d === y ? dl.n + 1 : 1, extra = { 3: 50, 7: 150, 14: 300, 30: 600 }[n] || 0, bonus = 10 + Math.min(n, 7) * 5 + extra;
   store.set('qb_login', { d: t, n }); setTimeout(() => { QB.addCoins(bonus); toast(`🎁 Daily bonus: +${bonus} coins (day ${n} in a row${extra ? ', milestone!' : ''})`); FX.sfx('coin'); }, 1200);
 })();
 QB.earnHtml = () => `<h3 style="margin:14px 0 6px">Ways to earn coins</h3><ul class="earn"><li>🎁 Daily login bonus, bigger every day in a row</li><li>✅ Claim daily and weekly quests</li><li>🎯 +1 per correct answer, +8 to +20 per finished quiz</li><li>💯 +30 for a perfect score, +20 for the daily challenge</li><li>👑 +40 for beating a boss, +60 the first time for each boss</li><li>🏅 +25 for every badge, +10 × level when you level up</li><li>🧠 +20 for every 10 questions mastered</li><li>📦 Mystery chest every 50 answers</li><li>🌐 +10 to +30 for online games</li></ul>`;

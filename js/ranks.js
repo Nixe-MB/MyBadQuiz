@@ -4,7 +4,7 @@
 (() => {
 const { $, esc, store, toast, app, FX } = QB;
 const baseUrl = () => ((window.MBQ_CONFIG && MBQ_CONFIG.firebaseUrl) || '').trim().replace(/\/$/, '');
-const uid = () => { let u = store.get('qb_uid', null); if (!u) { u = Array.from({ length: 16 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.random() * 36 | 0]).join(''); store.set('qb_uid', u); } return u; };
+const uid = () => { let u = store.get('qb_uid', null); if (!u) { const b = new Uint8Array(16); (window.crypto || { getRandomValues: a => a.forEach((_, i) => a[i] = Math.random() * 256) }).getRandomValues(b); u = Array.from(b, x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); store.set('qb_uid', u); } return u; };
 const share = () => !!(store.get('qb_set', {}).lb);
 const num = v => Math.max(0, Math.min(1e9, Number(v) || 0));
 const mastered = () => Object.values(QB.mas()).filter(r => QB.mlevel(r) === 3).length;
@@ -27,8 +27,9 @@ const hofRows = () => {
 };
 QB.hofAdd = (mode, rows) => { const h = store.get('qb_hof', []); h.unshift({ d: Date.now(), mode, rows: rows.map(r => ({ n: String(r.name).slice(0, 14), e: r.av && r.av.k === 'e' ? r.av.v : '', f: (r.av && r.av.f) || 'none', s: r.score != null ? r.score : r.dmg || 0 })) }); store.set('qb_hof', h.slice(0, 60)); };
 
+let seq = 0;
 QB.viewRanks = async () => {
-  const url = baseUrl(), mine = QB.lbStats();
+  const my = ++seq, url = baseUrl(), mine = QB.lbStats();
   app.innerHTML = `<section class="hero"><h1>Leaderboards</h1><p>See how you stack up. Your stats are private unless you choose to share them.</p></section>
   <div class="toolbar"><div class="subtabs">${[['global', '🌍 Global'], ['local', '📱 This device']].map(([k, t]) => `<button class="${S.scope === k ? 'on' : ''}" data-sc="${k}">${t}</button>`).join('')}</div>
   ${S.scope === 'global' ? `<div class="subtabs">${CATS.map(([k, t]) => `<button class="${S.cat === k ? 'on' : ''}" data-ct="${k}">${t}</button>`).join('')}</div>` : ''}
@@ -41,6 +42,7 @@ QB.viewRanks = async () => {
   if (S.scope === 'local') { rows = hofRows(); note = rows.length ? '' : 'Play an online game with friends and everyone you meet shows up here.'; }
   else if (!url) note = 'The global board is not set up yet. The person hosting this site can enable it with a free Firebase database (see README → Global leaderboard). Until then, use the "This device" board.';
   else { QB.lbPush(true); try { const d = await (await fetch(`${url}/lb.json`)).json(); rows = Object.entries(d || {}).map(([id, v]) => ({ ...v, _id: id })); if (!rows.length) note = 'Nobody has shared their stats yet. Be the first!'; } catch (e) { note = 'Could not load the global leaderboard. Check your connection.'; } }
+  if (my !== seq || !document.body.contains(box)) return; /* a newer tab click replaced this view */
   const cat = S.scope === 'local' ? [['r', 'Online wins', r => num(r.wins) + ' wins · ' + num(r.games) + ' games · best ' + num(r.best)]] : CATS, c = (cat.find(x => x[0] === S.cat) || cat[0]);
   if (S.scope === 'global' && c[0] === 'a') rows = rows.filter(r => num(r.a) > 0);
   rows = rows.filter(r => r && r.n).sort((a, b) => S.scope === 'local' ? (b.wins - a.wins) || (b.best - a.best) : num(b[c[0]]) - num(a[c[0]]) || num(b.x) - num(a.x)).slice(0, 50);

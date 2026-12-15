@@ -15,13 +15,15 @@ window.Chaos = (() => {
     ['Quiz Premium+ expiring', 'Renew for 0 coins per month', '💳', '#ff9ecf,#a21caf'], ['Click here to NOT click here', 'You clicked it anyway, didn\'t you', '🖱️', '#9be564,#2f7d1a']
   ];
   const rand = a => a[Math.random() * a.length | 0];
+  const okData = v => typeof v === 'string' && v.length < 400000 && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v);
+  const mkImg = src => { const im = document.createElement('img'); im.alt = ''; im.src = src; return im; };
 
   /* ---------- flashbang ---------- */
   function flashbang(face) {
     if (safe()) { const d = document.createElement('div'); d.className = 'softflash'; document.body.append(d); setTimeout(() => d.remove(), 700); return; }
     const d = document.createElement('div'); d.className = 'flashbang';
     const fc = face || (Math.random() < (cfg.facesP == null ? .5 : cfg.facesP) && faces.length ? rand(faces) : null);
-    if (fc) d.innerHTML = fc.k === 'i' && /^data:image\//.test(fc.v || '') ? `<img src="${fc.v}" alt="">` : `<span>${esc(fc.v || '🙂')}</span>`;
+    if (fc) { if (fc.k === 'i' && okData(fc.v)) d.append(mkImg(fc.v)); else { const sp = document.createElement('span'); sp.textContent = String(fc.v || '🙂').slice(0, 4); d.append(sp); } }
     document.body.append(d); sfx('flashbang'); if (navigator.vibrate) { try { navigator.vibrate([80, 40, 120]); } catch (e) {} }
     setTimeout(() => d.remove(), 2300);
   }
@@ -59,12 +61,13 @@ window.Chaos = (() => {
     if (safe()) { say('😱 A jumpscare was blocked by your safe mode.'); return; }
     if (window.QB && QB.settings && QB.settings().scareOK === false) { say('😱 A jumpscare was blocked (you turned them off).'); return; }
     const show = url => {
-      const d = document.createElement('div'); d.className = 'scare'; d.innerHTML = `<img src="${url}" alt="">`; document.body.append(d);
+      const d = document.createElement('div'); d.className = 'scare'; d.append(mkImg(url)); document.body.append(d);
       sfx('scare'); if (navigator.vibrate) { try { navigator.vibrate([200, 60, 300]); } catch (e) {} }
       setTimeout(() => d.classList.add('out'), 1700); setTimeout(() => d.remove(), 2200);
     };
-    if (src && /^data:image\//.test(src)) return show(src);
-    const url = src && /^https:\/\//.test(src) ? src : onlineImg(), im = new Image(); let done = false;
+    if (okData(src)) return show(src);
+    /* never load a URL chosen by another player (privacy): use our own random image or the drawn face */
+    const url = onlineImg(), im = new Image(); let done = false;
     const go = u => { if (!done) { done = true; show(u); } };
     im.onload = () => go(url); im.onerror = () => go(drawFace()); setTimeout(() => go(drawFace()), 1300); im.src = url;
   }

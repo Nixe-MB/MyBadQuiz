@@ -1,6 +1,6 @@
 window.SUBJECTS = window.SUBJECTS || [];
 window.SUBJECTS.push({
-  id: "csa",
+  id: "csa-finals",
   code: "CSA",
   course: "IT1910",
   title: "CSA Finals",

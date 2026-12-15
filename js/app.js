@@ -11,7 +11,8 @@ const SUBJ = (() => {
       if (!Number.isInteger(q[2]) || q[2] < 0 || q[2] >= q[1].length) return false;
       const k = q[0] + '|' + q[1].join('|'); if (seen.has(k)) return false; seen.add(k); return true;
     }).map(q => [q[0], q[1], q[2], q[3] || 'See your handout.']);
-    return { ...s, questions };
+    const mt = (window.SUBJECT_META || {})[s.id] || {};
+    return { ...s, questions, term: s.term || mt.term || '3-1', stage: s.stage || mt.stage || (/-finals$/.test(s.id) ? 'fin' : 'pre') };
   }).filter(s => s.questions.length);
 })();
 const FX = window.FX || { sfx() {}, confetti() {}, burst() {} };
@@ -47,26 +48,38 @@ const prog = () => store.get('qb_prog', { xp: 0, days: [], badges: [] });
 const lvl = xp => Math.floor(xp / 200) + 1;
 const BADGES = {
   first: ['🚀', 'First steps', 'Finish a quiz'], five: ['📚', 'Dedicated', 'Finish 5 quizzes'], perfect: ['💯', 'Perfectionist', 'Score 100%'],
-  streak10: ['🔥', 'On fire', '10 in a row in practice'], mix: ['🌐', 'All-rounder', 'Finish a mixed quiz'], saver: ['⭐', 'Collector', 'Save 5 questions'],
+  streak10: ['🔥', 'On fire', '10 in a row in practice'], mix: ['🌐', 'All-rounder', 'Finish a mixed quiz'], saver: ['🔖', 'Collector', 'Save 5 questions'],
   fast: ['⚡', 'Speedster', '25+ questions, 80%+, under 5 min'], boss: ['👑', 'Boss slayer', 'Defeat a boss'], daily: ['📅', 'Daily grinder', 'Finish a daily challenge'],
-  survive: ['🛡️', 'Survivor', 'Score 15 in Survival'], map: ['🗺️', 'Cartographer', 'Master 20 questions'],
+  survive: ['🧱', 'Survivor', 'Score 15 in Survival'], map: ['🗺️', 'Cartographer', 'Master 20 questions'],
   night: ['🦉', 'Night owl', 'Answer a question after 10 pm'], early: ['🌅', 'Early bird', 'Answer a question between 5 and 8 am'],
   c100: ['💪', 'Century', 'Answer 100 questions'], c500: ['🏋️', 'Grinder', 'Answer 500 questions'], acc: ['🎯', 'Sharpshooter', '90%+ accuracy over 50+ answers'],
-  lvl5: ['⭐', 'Rising star', 'Reach level 5'], lvl10: ['🌟', 'Superstar', 'Reach level 10'], streak20: ['⚡', 'Unstoppable', '20 correct in a row'],
-  flawless: ['🛡️', 'Flawless', 'Beat a boss without losing a heart'], ultimate: ['💥', 'Ultimate', 'Fire the boss-fight ultimate'],
+  lvl5: ['🌠', 'Rising star', 'Reach level 5'], lvl10: ['🌟', 'Superstar', 'Reach level 10'], streak20: ['🌩️', 'Unstoppable', '20 correct in a row'],
+  flawless: ['🛡️', 'Flawless', 'Beat a boss without losing a heart'], ultimate: ['☄️', 'Ultimate', 'Fire the boss-fight ultimate'],
   scholar: ['🎓', 'Scholar', 'Master 50 questions'], master: ['🏆', 'Subject master', 'Master every question of one subject'],
   three: ['📆', 'On a roll', '3-day study streak'], week: ['🗓️', 'Week warrior', '7-day study streak'], nohint: ['🧠', 'No help needed', '100% on 10+ questions with no hints or 50/50'],
-  rival: ['🤝', 'Rival', 'Finish an online race'], champion: ['🏁', 'Champion', 'Win an online race'], explorer: ['🧭', 'Explorer', 'Take a quiz in every subject']
+  rival: ['🤝', 'Rival', 'Finish an online race'], champion: ['🏁', 'Champion', 'Win an online race'], explorer: ['🧭', 'Explorer', 'Take a quiz in every subject'],
+  /* v2.0 */
+  preAce: ['🥈', 'Prefinals ace', '90%+ on a Prefinals quiz (10+ questions)'], finalsAce: ['🥇', 'Finals ready', '90%+ on a Finals quiz (10+ questions)'],
+  semester: ['🏫', 'Semester scout', 'Take a quiz in every subject of one semester'], marathon: ['🏃', 'Marathon', 'Finish a quiz of 50+ questions'],
+  hat: ['🎩', 'Hat-trick', 'Score 100% three times'], fort: ['🔥', 'Fortnight', '14-day study streak'], month: ['🌋', 'Unbreakable', '30-day study streak'],
+  c1000: ['🐉', 'Legend', 'Answer 1000 questions'], lvl15: ['🌌', 'Mythic', 'Reach level 15'], lvl20: ['🪐', 'Ascended', 'Reach level 20'],
+  scholar100: ['📖', 'Bookworm', 'Master 100 questions'], scholar200: ['🧬', 'Mastermind', 'Master 200 questions'],
+  rich: ['💰', 'Treasure hunter', 'Hold 500 coins at once'], shopper: ['🛍️', 'Shopper', 'Buy your first shop item'], hoarder: ['🎒', 'Hoarder', 'Own 6 shop items'],
+  planner: ['📝', 'Planner', 'Set an exam date'], focus: ['🍅', 'Deep focus', 'Finish a 25-minute Focus session'], chest: ['🎁', 'Lucky', 'Open a Lucky Chest'], boosted: ['🚀', 'Boosted', 'Use a Double XP boost']
 };
+const BTIER = { c500: 'r', acc: 'r', streak20: 'r', scholar: 'r', week: 'r', flawless: 'r', ultimate: 'r', preAce: 'r', finalsAce: 'e', semester: 'r', marathon: 'r', hat: 'r', fort: 'e', scholar100: 'e', champion: 'e', master: 'e', lvl10: 'e', month: 'l', c1000: 'l', lvl15: 'l', lvl20: 'l', scholar200: 'l', rich: 'e' };
 const stats = () => store.get('qb_stats', { t: 0, c: 0, d: {} });
 function checkBadges() {
   const st = stats(), p = prog(), h = new Date().getHours(), m = mas(), ds = dayStreak();
   if (h >= 22 || h < 4) award('night'); if (h >= 5 && h < 8) award('early');
   if (st.t >= 100) award('c100'); if (st.t >= 500) award('c500'); if (st.t >= 50 && st.c / st.t >= .9) award('acc');
   if (lvl(p.xp) >= 5) award('lvl5'); if (lvl(p.xp) >= 10) award('lvl10'); if (ds >= 3) award('three'); if (ds >= 7) award('week');
-  if (masteredCount() >= 50) award('scholar');
+  if (masteredCount() >= 50) award('scholar'); if (masteredCount() >= 100) award('scholar100'); if (masteredCount() >= 200) award('scholar200');
+  if (st.t >= 1000) award('c1000'); if (lvl(p.xp) >= 15) award('lvl15'); if (lvl(p.xp) >= 20) award('lvl20'); if (ds >= 14) award('fort'); if (ds >= 30) award('month');
+  if (store.get('qb_coins', 0) >= 500) award('rich');
   if (SUBJ.some(s => s.questions.every(q => mlevel(m[q[0]]) === 3))) award('master');
   const hh = hist(); if (SUBJ.length && SUBJ.every(s => hh.some(x => x.sid === s.id))) award('explorer');
+  if ((window.TERMS || []).some(t => { const ss = SUBJ.filter(s => s.term === t.id); return ss.length > 1 && ss.every(s => hh.some(x => x.sid === s.id)); })) award('semester');
   const mk = Math.floor(masteredCount() / 10), mr = store.get('qb_mrew', 0); if (mk > mr) { store.set('qb_mrew', mk); QB.addCoins(20 * (mk - mr)); toast('🧠 ' + mk * 10 + ' questions mastered! +' + 20 * (mk - mr) + ' coins'); }
 }
 const toastQ = [];
@@ -79,7 +92,8 @@ function toast(m) {
 }
 function addXP(n) {
   const p = prog(), before = lvl(p.xp), day = new Date().toDateString();
-  p.xp += n; if (!p.days.includes(day)) p.days = [...p.days, day].slice(-90);
+  n = Math.round(n * (QB.xpMult ? QB.xpMult() : 1)); p.xp += n;
+  if (!p.days.includes(day)) { const y1 = new Date(), y2 = new Date(); y1.setDate(y1.getDate() - 1); y2.setDate(y2.getDate() - 2); if (!p.days.includes(y1.toDateString()) && p.days.includes(y2.toDateString()) && QB.useFreeze && QB.useFreeze()) p.days = [...p.days, y1.toDateString()]; p.days = [...p.days, day].slice(-90); }
   store.set('qb_prog', p);
   if (lvl(p.xp) > before) { toast('⬆ Level ' + lvl(p.xp) + ' reached! +' + lvl(p.xp) * 10 + ' coins'); FX.banner('LEVEL UP!', 'You reached level ' + lvl(p.xp)); FX.confetti(); QB.addCoins(lvl(p.xp) * 10); FX.sfx('level'); }
   checkBadges(); if (QB.paintPf) QB.paintPf();
@@ -298,60 +312,65 @@ const exams = () => store.get('qb_exams', {});
 const dayDiff = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return null; const t = new Date(); return Math.round((new Date(+m[1], +m[2] - 1, +m[3]) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); };
 const examInfo = s => { const d = dayDiff(exams()[s.id]); if (d === null) return null; const mm = mas(), done = s.questions.filter(q => mlevel(mm[q[0]]) === 3).length, left = s.questions.length - done; return { s, d, done, left, per: left ? Math.ceil(left / Math.max(d, 1)) : 0 }; };
 const dayLabel = d => d < 0 ? 'Exam passed' : d === 0 ? 'Exam today!' : d === 1 ? 'Tomorrow' : 'In ' + d + ' days';
-const catOf = s => /-finals$/.test(s.id) ? 'finals' : (s.id === 'cad' || s.id === 'solidedge') ? 'design' : 'core';
-const SCAT = [['all', 'All'], ['core', 'Core'], ['finals', 'Finals'], ['design', 'CAD & Design']];
+const inCat = (s, k) => k === 'all' || (k === 'design' ? (s.id === 'cad' || s.id === 'solidedge') : s.stage === k);
+const SCAT = [['all', 'All'], ['pre', 'Prefinals'], ['fin', 'Finals'], ['design', 'CAD & Design']];
+const TERMS = window.TERMS && window.TERMS.length ? window.TERMS : [{ id: '3-1', label: '3rd Year · 1st Sem', icon: '📘' }];
+let TERM = store.get('qb_term', TERMS[0].id); if (!TERMS.some(t => t.id === TERM)) TERM = TERMS[0].id;
 const SF = { cat: 'all', q: '' };
 function examPlanner() {
   const e = exams(), today = dkey();
   modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Exam planner"><h2>📅 Exam planner</h2><p class="sub">Pick the date of each exam. The home page then shows a countdown and how many questions a day you need to master everything.</p>
-  <div class="exp">${SUBJ.map(s => `<label class="exr" style="--c:${s.color}"><span>${s.icon} <b>${esc(s.code)}</b> ${esc(s.title)}</span><input type="date" data-ed="${s.id}" min="${today}" value="${esc(e[s.id] || '')}" aria-label="Exam date for ${esc(s.title)}"></label>`).join('')}</div>
+  <div class="exp">${SUBJ.map(s => `<label class="exr" style="--c:${s.color}"><span>${s.icon} <b>${esc(s.code)}</b> ${esc(s.title)} <em class="tg ${s.stage}">${s.stage === 'fin' ? 'Finals' : 'Prefinals'}</em></span><input type="date" data-ed="${s.id}" min="${today}" value="${esc(e[s.id] || '')}" aria-label="Exam date for ${esc(s.title)}"></label>`).join('')}</div>
   <div class="nav2"><button class="btn" id="exd">Done</button></div></div>`;
   modal.hidden = false;
-  modal.querySelectorAll('[data-ed]').forEach(i => i.onchange = () => { const x = exams(); if (i.value) x[i.dataset.ed] = i.value; else delete x[i.dataset.ed]; store.set('qb_exams', x); if ($('#sg')) viewSubjects(); });
+  modal.querySelectorAll('[data-ed]').forEach(i => i.onchange = () => { const x = exams(); if (i.value) x[i.dataset.ed] = i.value; else delete x[i.dataset.ed]; store.set('qb_exams', x); if (i.value) award('planner'); if ($('#sg')) viewSubjects(); });
   $('#exd').onclick = () => close();
 }
 
 /* ---------- subjects ---------- */
 function viewSubjects() {
-  const h = hist(), total = SUBJ.reduce((n, s) => n + s.questions.length, 0), p = prog(), xpIn = p.xp % 200, st = stats(), got = st.d[dkey()] || 0, acc = st.t ? Math.round(st.c / st.t * 100) : 0;
+  const h = hist(), TS = SUBJ.filter(s => s.term === TERM), total = TS.reduce((n, s) => n + s.questions.length, 0), p = prog(), xpIn = p.xp % 200, st = stats(), got = st.d[dkey()] || 0, acc = st.t ? Math.round(st.c / st.t * 100) : 0;
   const cardHtml = (s, i, mix) => {
     const mine = mix ? h : h.filter(x => x.sid === s.id), best = mine.length ? Math.max(...mine.map(x => x.pct)) : null;
     const mm = mas(), mt = mix ? total : s.questions.length, mc = mix ? masteredCount() : s.questions.filter(q => mlevel(mm[q[0]]) === 3).length;
-    return `<button class="card tilt" data-id="${s.id}" style="--c:${s.color};animation-delay:${i * 90}ms">${!mix && catOf(s) === 'finals' ? '<em class="rib">FINALS</em>' : ''}
+    return `<button class="card tilt" data-id="${s.id}" style="--c:${s.color};animation-delay:${i * 90}ms">${!mix ? (s.stage === 'fin' ? '<em class="rib fin">FINALS</em>' : '<em class="rib pre">PREFINALS</em>') : ''}
       <span class="ic">${s.icon}</span><small>${esc(s.code)}${s.course ? ' · ' + esc(s.course) : ''} · ${s.questions.length} questions</small>
       <h3>${esc(s.title)}</h3><span>${esc(s.description)}</span>
       <small>${best === null ? 'Not attempted yet' : `Best score: ${best}% · ${mine.length} attempt${mine.length > 1 ? 's' : ''}`}</small><div class="mini"><i style="width:${mc / mt * 100}%"></i></div><small>${mc}/${mt} mastered</small><span class="go">Start quiz</span></button>`;
   };
   const ex = SUBJ.map(examInfo).filter(x => x && x.d >= 0).sort((a, b) => a.d - b.d);
   const rec = (() => { const m = mas(), e0 = ex.find(x => x.left > 0); if (e0) return { s: e0.s, r: e0.done / e0.s.questions.length, ex: e0 }; return SUBJ.map(s => ({ s, r: s.questions.filter(q => mlevel(m[q[0]]) === 3).length / s.questions.length })).sort((a, b) => a.r - b.r)[0]; })();
+  const termHtml = `<div class="terms" role="tablist" aria-label="Year and semester">${TERMS.map(t => { const ss = SUBJ.filter(s => s.term === t.id), q = ss.reduce((n, s) => n + s.questions.length, 0), mm2 = mas(), dn = ss.reduce((n, s) => n + s.questions.filter(x => mlevel(mm2[x[0]]) === 3).length, 0); return `<button class="term ${t.id === TERM ? 'on' : ''}" role="tab" aria-selected="${t.id === TERM}" data-term="${t.id}"><span class="ty">${t.icon}</span><b>${esc(t.label)}</b><small>${ss.length ? ss.length + ' subject' + (ss.length > 1 ? 's' : '') + ' · ' + Math.round(dn / q * 100) + '% mastered' : 'Coming soon'}</small></button>`; }).join('')}</div>`;
   const exHtml = `<div class="exs"><div class="exh"><b>📅 Exam countdown</b><button class="chip" id="exp">${ex.length ? 'Edit dates' : 'Plan my exams'}</button></div>${ex.length ? `<div class="exl">${ex.slice(0, 4).map(x => `<button class="ex ${x.d <= 3 ? 'urg' : ''}" data-ex="${x.s.id}" style="--c:${x.s.color}"><span class="exd">${dayLabel(x.d)}</span><b>${esc(x.s.title)}</b><div class="mini"><i style="width:${x.done / x.s.questions.length * 100}%"></i></div><small>${x.left ? x.left + ' left to master · about ' + x.per + ' a day' : '✅ Fully mastered'}</small></button>`).join('')}</div>` : '<small>Set an exam date for a subject to get a countdown and a daily target.</small>'}</div>`;
-  const mix = SUBJ.length > 1 ? { id: 'mix', code: 'ALL', title: 'Mega Mix', icon: '🌐', color: '#b08cff', description: 'Questions from every subject shuffled into one exam.', questions: { length: total } } : null;
+  const mix = TS.length > 1 ? { id: 'mix', code: 'ALL', title: 'Mega Mix', icon: '🌐', color: '#b08cff', description: 'Questions from every subject shuffled into one exam.', questions: { length: total } } : null;
   app.innerHTML = `
   <section class="hero">${QB.heroUser()}<h1>Review smarter for your exams.</h1>
   <p>Pick a subject card, choose your rules, and test yourself. Every answer can be found in the handouts.</p>
-  <div class="stats"><span class="pill"><b data-count="${SUBJ.length}">${SUBJ.length}</b> subjects</span><span class="pill"><b data-count="${total}">${total}</b> questions</span><span class="pill">Level <b data-count="${lvl(p.xp)}">${lvl(p.xp)}</b></span><span class="pill">Day streak <b>${dayStreak()}</b> ${dayStreak() ? '🔥' : ''}</span>${st.t ? `<span class="pill">Accuracy <b>${acc}%</b></span>` : ''}</div>
+  <div class="stats"><span class="pill"><b data-count="${TS.length}">${TS.length}</b> subjects here</span><span class="pill"><b data-count="${total}">${total}</b> questions</span><span class="pill">Level <b data-count="${lvl(p.xp)}">${lvl(p.xp)}</b></span><span class="pill">Day streak <b>${dayStreak()}</b> ${dayStreak() ? '🔥' : ''}</span>${st.t ? `<span class="pill">Accuracy <b>${acc}%</b></span>` : ''}</div>
   ${rec ? `<button class="rec" id="rec">🎯 Suggested next: <b>${esc(rec.s.title)}</b> ${rec.ex ? 'has your nearest exam (' + dayLabel(rec.ex.d).toLowerCase() + '). Aim for about ' + rec.ex.per + ' questions today' : 'is your least mastered subject (' + Math.round(rec.r * 100) + '%)'}. Start a practice round →</button>` : ''}
   <div class="goal"><span>Daily goal: <b>${Math.min(got, 20)}/20</b> questions${got >= 20 ? ' ✅' : ''}</span><div class="mini"><i style="width:${Math.min(got / 20, 1) * 100}%"></i></div></div>
   <div class="xp" title="${xpIn}/200 XP to next level"><i style="width:0" data-w="${xpIn / 2}"></i></div></section>
+  ${termHtml}
   ${exHtml}
-  ${SUBJ.length >= 5 ? `<div class="fbar"><input class="search" id="sf" placeholder="Filter subjects… (name, code or course)" aria-label="Filter subjects" value="${esc(SF.q)}"><div class="chips" id="sc">${SCAT.map(([k, t]) => { const n = k === 'all' ? SUBJ.length : SUBJ.filter(s => catOf(s) === k).length; return n ? `<button class="chip ${SF.cat === k ? 'on' : ''}" data-cat="${k}">${t} <small>${n}</small></button>` : ''; }).join('')}</div></div>` : ''}
-  <div class="grid" id="sg">${SUBJ.map((s, i) => cardHtml(s, i)).join('')}${mix ? cardHtml(mix, SUBJ.length, true) : ''}
-  <div class="card add" style="animation-delay:${(SUBJ.length + 1) * 90}ms"><h3>More subjects soon</h3><small>Add a file in /data to create a new card.</small></div></div>`;
+  ${TS.length >= 3 ? `<div class="fbar"><input class="search" id="sf" placeholder="Filter subjects… (name, code or course)" aria-label="Filter subjects" value="${esc(SF.q)}"><div class="chips" id="sc">${SCAT.map(([k, t]) => { const n = TS.filter(s => inCat(s, k)).length; return n ? `<button class="chip ${SF.cat === k ? 'on' : ''}" data-cat="${k}">${t} <small>${n}</small></button>` : ''; }).join('')}</div></div>` : ''}
+  <div class="grid" id="sg">${TS.map((s, i) => cardHtml(s, i)).join('')}${mix ? cardHtml(mix, TS.length, true) : ''}
+  <div class="card add" style="animation-delay:${(TS.length + 1) * 90}ms"><span class="ic">${TS.length ? '✨' : '🚧'}</span><h3>${TS.length ? 'More subjects soon' : 'Nothing here yet'}</h3><small>${TS.length ? 'Add a file in /data to create a new card.' : 'This semester is set up and ready. Add a subject file in /data with term: "' + TERM + '" and its card appears here.'}</small></div></div>`;
   const applyFilter = () => {
     const t = SF.q.trim().toLowerCase(); let shown = 0;
-    app.querySelectorAll('#sg .card[data-id]').forEach(c => { const sj = sub(c.dataset.id), hay = sj ? (sj.title + ' ' + sj.code + ' ' + sj.course).toLowerCase() : 'mega mix all', ok = hay.includes(t) && (SF.cat === 'all' || (sj && catOf(sj) === SF.cat)); c.style.display = ok ? '' : 'none'; if (ok) shown++; });
+    app.querySelectorAll('#sg .card[data-id]').forEach(c => { const sj = sub(c.dataset.id), hay = sj ? (sj.title + ' ' + sj.code + ' ' + sj.course).toLowerCase() : 'mega mix all', ok = hay.includes(t) && (SF.cat === 'all' || (sj && inCat(sj, SF.cat))); c.style.display = ok ? '' : 'none'; if (ok) shown++; });
     const add = $('#sg .card.add'); if (add) add.style.display = SF.cat === 'all' && !t ? '' : 'none';
     let em = $('#sgempty'); if (!shown) { if (!em) { em = document.createElement('p'); em.id = 'sgempty'; em.className = 'empty'; em.textContent = 'No subjects match. Try another filter.'; $('#sg').after(em); } } else if (em) em.remove();
   };
   const sfi = $('#sf'); if (sfi) sfi.oninput = () => { SF.q = sfi.value; applyFilter(); };
   app.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { SF.cat = b.dataset.cat; app.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x === b)); applyFilter(); });
   applyFilter();
+  app.querySelectorAll('[data-term]').forEach(b => b.onclick = () => { TERM = b.dataset.term; store.set('qb_term', TERM); SF.cat = 'all'; SF.q = ''; viewSubjects(); });
   const xb = $('#exp'); if (xb) xb.onclick = examPlanner;
   app.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => start([b.dataset.ex], { ...O, auto: cfg.auto }, 'practice'));
   const rb = $('#rec'); if (rb) rb.onclick = () => start([rec.s.id], { ...O, auto: cfg.auto }, 'practice');
   if (FX.countAll) FX.countAll(app);
   requestAnimationFrame(() => setTimeout(() => { const x = $('.xp i'); if (x) x.style.width = x.dataset.w + '%'; }, 80));
-  app.querySelectorAll('.card[data-id]').forEach(c => c.onclick = () => setup(c.dataset.id === 'mix' ? SUBJ.map(s => s.id) : [c.dataset.id], 'quiz'));
+  app.querySelectorAll('.card[data-id]').forEach(c => c.onclick = () => setup(c.dataset.id === 'mix' ? TS.map(s => s.id) : [c.dataset.id], 'quiz'));
 }
 
 /* ---------- setup modal ---------- */
@@ -381,7 +400,7 @@ function setup(ids, mode, pool) {
 const close = () => modal.hidden = true;
 modal.onclick = e => { if (e.target === modal) close(); };
 const DD = { open: false };
-const subjChips = pick => `<details class="dd" ${DD.open ? 'open' : ''}><summary>Subjects <b>${pick.size}/${SUBJ.length}</b></summary><div class="ddb"><div class="ddt"><button type="button" class="lnk" data-dd="all">Select all</button><button type="button" class="lnk" data-dd="none">Clear</button></div><div class="chips">${SUBJ.map(s => `<button class="chip ${pick.has(s.id) ? 'on' : ''}" style="--c:${s.color}" data-id="${s.id}">${s.icon} ${esc(s.code)}</button>`).join('')}</div></div></details>`;
+const subjChips = pick => `<details class="dd" ${DD.open ? 'open' : ''}><summary>Subjects <b>${pick.size}/${SUBJ.length}</b></summary><div class="ddb"><div class="ddt"><button type="button" class="lnk" data-dd="all">Select all</button><button type="button" class="lnk" data-dd="none">Clear</button></div><div class="chips">${SUBJ.map(s => `<button class="chip ${pick.has(s.id) ? 'on' : ''}" style="--c:${s.color}" data-id="${s.id}" title="${esc(s.title)} · ${s.stage === 'fin' ? 'Finals' : 'Prefinals'}">${s.icon} ${esc(s.code)}${s.stage === 'fin' ? ' <small>FIN</small>' : ''}</button>`).join('')}</div></div></details>`;
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('dd')) DD.open = e.target.open; }, true);
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-dd]'); if (!b) return; const dd = b.closest('.dd'), want = b.dataset.dd; [...dd.querySelectorAll('.chip[data-id]')].filter(c => want === 'all' ? !c.classList.contains('on') : c.classList.contains('on')).forEach(c => c.click()); });
 
@@ -515,7 +534,7 @@ function viewHistory() {
   let body = '';
   if (HS.tab === 'overview') body = `${spark(h)}${heat()}${subjStats(all)}`;
   else if (HS.tab === 'mastery') body = masteryMap(HS.sid);
-  else if (HS.tab === 'badges') body = `<div class="badges">${Object.entries(BADGES).map(([k, b], i) => `<div class="bd ${p.badges.includes(k) ? '' : 'lock'}" style="animation-delay:${Math.min(i, 14) * 40}ms"><span>${b[0]}</span><b>${b[1]}</b><small>${b[2]}</small></div>`).join('')}</div>`;
+  else if (HS.tab === 'badges') body = `<div class="badges">${Object.entries(BADGES).map(([k, b], i) => `<div class="bd t-${BTIER[k] || 'c'} ${p.badges.includes(k) ? '' : 'lock'}" style="animation-delay:${Math.min(i, 14) * 40}ms"><span>${b[0]}</span><b>${b[1]}</b><small>${b[2]}</small></div>`).join('')}</div>`;
   else body = h.length ? `<div class="hist">${h.slice(0, HS.n).map((x, i) => `<div class="hi" style="--c:${(sub(x.sid) || { color: '#b08cff' }).color};animation-delay:${Math.min(i, 12) * 40}ms">
     <div class="pc">${x.pct}%</div><div class="grow"><b>${esc(x.title)}</b><br><small>${x.score}/${x.total} correct · ${fmt(x.secs)} · ${new Date(x.date).toLocaleString()}</small><div class="mini"><i style="width:${x.pct}%"></i></div></div>
     <button class="btn ghost" data-r="${x.sid}">Retake</button><button class="btn ghost" data-d="${x.date}" aria-label="Delete">✕</button></div>`).join('')}</div>${h.length > HS.n ? `<div class="acts" style="justify-content:center"><button class="btn ghost" id="more">Show ${Math.min(20, h.length - HS.n)} more</button></div>` : ''}` : `<div class="empty">No attempts here yet. Take a quiz and it will show up.</div>`;
@@ -670,6 +689,7 @@ function finish() {
     const h = [{ sid: mixed ? 'mix' : s.id, title: (Q.pool && !Q.daily ? 'Retry · ' : '') + title, score, total, pct, secs, date: Date.now() }, ...hist()].slice(0, 100);
     QB.ev('quiz'); if (Q.mode === 'quiz' && total >= 10 && pct >= 80) QB.ev('quiz80'); QB.addCoins(pct >= 80 ? 20 : 8);
     store.set('qb_history', h); award('first'); if (h.length >= 5) award('five');
+    if (Q.mode === 'quiz' && !mixed && total >= 10 && pct >= 90) award(s.stage === 'fin' ? 'finalsAce' : 'preAce'); if (Q.mode === 'quiz' && total >= 50) award('marathon'); if (h.filter(x => x.pct === 100).length >= 3) award('hat');
     if (Q.mode === 'quiz' && pct === 100 && total >= 5) { award('perfect'); QB.addCoins(30); toast('💯 Perfect score bonus +30 coins'); } if (Q.mode === 'quiz' && pct === 100 && total >= 10 && !Q.usedHelp) award('nohint'); if (Q.mode === 'quiz' && mixed) award('mix');
     if (Q.mode === 'quiz' && total >= 25 && pct >= 80 && secs < 300) award('fast');
     if (won) { award('boss'); if (Q.flawless) award('flawless'); }

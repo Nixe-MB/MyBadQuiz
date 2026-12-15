@@ -473,3 +473,45 @@ input[type=range]{accent-color:var(--c);width:140px}
   .rib{top:12px;right:-34px;font-size:.58rem}
 }
 @media(prefers-reduced-motion:reduce){.card,.ex,.rec{transition:none}.card{animation:none}}
+
+/* ================= v2.0 look ================= */
+:root{--bg:#07141d;--bg2:#0d2331;--card:#0f2b3b;--bd:#214559;--acc2:#7c5cff}
+[data-theme=light]{--bg:#eaf3f4;--bg2:#fff;--card:#fff;--bd:#c8dcde}
+body{background-image:radial-gradient(900px 500px at 8% -8%,color-mix(in srgb,var(--c) 18%,transparent),transparent 60%),radial-gradient(800px 500px at 100% 0,color-mix(in srgb,var(--acc2) 16%,transparent),transparent 60%),linear-gradient(color-mix(in srgb,var(--bd) 55%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--bd) 55%,transparent) 1px,transparent 1px);background-size:auto,auto,48px 48px,48px 48px}
+.top{box-shadow:0 8px 30px -22px #000}
+.brand span{background:linear-gradient(90deg,var(--tx),var(--c));-webkit-background-clip:text;background-clip:text;color:transparent}
+@media(max-width:900px){nav{overflow-x:auto;scrollbar-width:none;max-width:100%}nav::-webkit-scrollbar{display:none}}
+nav button{white-space:nowrap}
+nav button.on{background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,var(--acc2)));box-shadow:0 6px 18px -8px var(--c)}
+.hero h1{max-width:18ch;background:linear-gradient(100deg,var(--tx) 30%,var(--c) 75%,var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{backdrop-filter:blur(6px);transition:.25s}.pill:hover{border-color:var(--c);transform:translateY(-2px)}
+.card{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 9%,var(--card)),var(--card) 55%);box-shadow:0 14px 34px -26px #000}
+.card::after{height:5px;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 40%,var(--acc2)))}
+.card .ic{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:16px;font-size:1.9rem;background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);transition:transform .4s}
+.card:hover .ic{transform:rotate(-8deg) scale(1.1)}
+.card .go{align-self:flex-start;margin-top:4px;padding:6px 16px;border-radius:99px;background:var(--c);color:#06222a;font-weight:700;font-size:.85rem}
+.card.add{border-style:dashed;background:transparent;align-items:flex-start}
+.rib.pre{background:linear-gradient(90deg,#5b8def,#8f7dff);color:#fff}
+.rib.fin{background:linear-gradient(90deg,#ff7a3d,#ffc857);color:#2a1200}
+.tg{font-style:normal;font-size:.66rem;font-weight:700;letter-spacing:.06em;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
+.tg.pre{background:#5b8def33;color:#8fb4ff}.tg.fin{background:#ff7a3d33;color:#ffa86b}
+.chip small{font-size:.62rem;opacity:.8;margin-left:2px}
+/* semester tabs */
+.terms{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 22px}
+.term{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 16px;border-radius:16px;border:1px solid var(--bd);background:var(--bg2);position:relative;transition:.3s cubic-bezier(.2,.8,.2,1)}
+.term .ty{font-size:1.3rem}.term b{font:700 .95rem var(--h)}.term small{color:var(--mut);font-size:.74rem}
+.term:hover{transform:translateY(-3px);border-color:var(--c)}
+.term.on{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 28%,var(--bg2)),var(--bg2));border-color:var(--c);box-shadow:0 12px 28px -16px var(--c)}
+.term.on::after{content:"";position:absolute;left:16px;right:16px;bottom:-1px;height:3px;border-radius:3px;background:var(--c)}
+@media(max-width:760px){.terms{grid-template-columns:repeat(2,1fr)}}
+/* badges */
+.bd.t-r{border-color:#5b8def}.bd.t-e{border-color:#a06bff;box-shadow:0 0 18px -8px #a06bff}
+.bd.t-l{border-color:#ffc857;box-shadow:0 0 22px -6px #ffc857;background:linear-gradient(160deg,#ffc85722,transparent)}
+.bd.lock{filter:grayscale(1);box-shadow:none}
+.ttl{font-style:normal;font-size:.72rem;font-weight:700;color:var(--c);display:block}
+.live{color:var(--ok);font-style:normal;font-weight:600}
+/* focus timer */
+#focus{position:fixed;left:14px;bottom:14px;z-index:30;padding:9px 16px;border-radius:99px;background:var(--bg2);border:1px solid var(--bd);font-size:.85rem;box-shadow:0 10px 26px -12px #000;transition:.3s}
+#focus:hover{border-color:var(--c);transform:translateY(-2px)}
+#focus.run{background:linear-gradient(135deg,#ff6b6b,#ff9a5c);color:#2a0a00;border-color:transparent}
+@media(max-width:600px){#focus{bottom:10px;left:10px;padding:7px 12px}}

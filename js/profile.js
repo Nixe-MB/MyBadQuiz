@@ -8,7 +8,22 @@ const SHIPS = [
   { id: 'twin', name: 'Gold Twin', color: '#ffd166', shape: 'twin', cost: 150 },
   { id: 'ghost', name: 'Ghost Wing', color: '#cfe0ff', shape: 'delta', cost: 220 },
   { id: 'void', name: 'Void Runner', color: '#a06bff', shape: 'dart', cost: 280 },
-  { id: 'phoenix', name: 'Phoenix', color: '#ff7a3d', shape: 'twin', cost: 360 }
+  { id: 'phoenix', name: 'Phoenix', color: '#ff7a3d', shape: 'twin', cost: 360 },
+  { id: 'emerald', name: 'Emerald Dart', color: '#3ddc97', shape: 'dart', cost: 300 },
+  { id: 'comet', name: 'Ice Comet', color: '#4fd1ff', shape: 'delta', cost: 420 },
+  { id: 'inferno', name: 'Inferno Twin', color: '#ff3b30', shape: 'twin', cost: 500 },
+  { id: 'aurora', name: 'Aurora', color: '#7cf5c9', shape: 'dart', cost: 640 },
+  { id: 'royal', name: 'Royal Crown', color: '#ffd700', shape: 'twin', cost: 750 }
+];
+const TITLES = [
+  { id: 'none', name: 'No title', cost: 0 }, { id: 'rookie', name: '🌱 Rookie Reviewer', cost: 40 }, { id: 'night', name: '🌙 Night Crawler', cost: 80 },
+  { id: 'bug', name: '🐛 Bug Hunter', cost: 120 }, { id: 'circuit', name: '⚡ Circuit Breaker', cost: 180 }, { id: 'slayer', name: '⚔️ Exam Slayer', cost: 260 },
+  { id: 'sage', name: '📜 Handout Sage', cost: 340 }, { id: 'legend', name: '👑 Living Legend', cost: 700 }
+];
+const BOOSTS = [
+  { id: 'xp2', name: '⚡ Double XP · 30 min', info: 'All XP you earn counts twice. Buying again adds 30 more minutes.', cost: 120 },
+  { id: 'freeze', name: '🧊 Streak Freeze', info: 'Automatically saves your day streak if you miss exactly one day.', cost: 180 },
+  { id: 'chest', name: '🎁 Lucky Chest', info: 'Opens at once: 30 to 250 coins, with a small chance of a 400 coin jackpot.', cost: 90 }
 ];
 const FRAMES = Frames.list.filter(f => f.cost >= 0);
 const QUESTS = [
@@ -19,8 +34,12 @@ const QUESTS = [
 ];
 const getSet = () => store.get('qb_set', {});
 const putSet = o => store.set('qb_set', { ...getSet(), ...o });
-const eq = () => ({ ship: 'classic', frame: 'none', ...store.get('qb_eq', {}) });
-const own = () => { if (QB.nixe()) return { ship: SHIPS.map(x => x.id), frame: Frames.ids }; const o = store.get('qb_own', {}); return { ship: ['classic', ...(o.ship || [])], frame: ['none', ...(o.frame || [])] }; };
+const eq = () => ({ ship: 'classic', frame: 'none', title: 'none', ...store.get('qb_eq', {}) });
+const own = () => { if (QB.nixe()) return { ship: SHIPS.map(x => x.id), frame: Frames.ids, title: TITLES.map(x => x.id) }; const o = store.get('qb_own', {}); return { ship: ['classic', ...(o.ship || [])], frame: ['none', ...(o.frame || [])], title: ['none', ...(o.title || [])] }; };
+const inv = () => ({ freeze: 0, ...store.get('qb_inv', {}) });
+QB.xpMult = () => Date.now() < store.get('qb_xpb', 0) ? 2 : 1;
+QB.useFreeze = () => { const v = inv(); if (v.freeze > 0) { v.freeze--; store.set('qb_inv', v); setTimeout(() => toast('🧊 Streak Freeze saved your day streak!'), 400); return true; } return false; };
+QB.myTitle = () => { const t = TITLES.find(x => x.id === eq().title); return t && t.id !== 'none' && own().title.includes(t.id) ? t.name : ''; };
 const coins = () => store.get('qb_coins', 0);
 const today = () => QB.dkey();
 
@@ -46,7 +65,7 @@ const paintPf = () => {
   const h = $('#coinh b'); if (h) h.textContent = QB.nixe() ? '∞' : coins();
 };
 QB.paintPf = paintPf;
-QB.heroUser = () => { const p = prog(); return `<div class="me">${QB.avatar(QB.me(), 54)}<div><b>${esc(QB.myName())}</b><small>Level ${lvl(p.xp)} · 🪙 <span data-count="${coins()}">${coins()}</span> coins</small></div><button class="btn ghost" id="pfb" style="margin-left:auto">Profile</button></div>`; };
+QB.heroUser = () => { const p = prog(); return `<div class="me">${QB.avatar(QB.me(), 54)}<div><b>${esc(QB.myName())}</b>${QB.myTitle() ? `<em class="ttl">${esc(QB.myTitle())}</em>` : ''}<small>Level ${lvl(p.xp)} · 🪙 <span data-count="${coins()}">${coins()}</span> coins</small></div><button class="btn ghost" id="pfb" style="margin-left:auto">Profile</button></div>`; };
 function fromFile(file, cb) {
   const r = new FileReader();
   r.onload = () => { const img = new Image(); img.onload = () => { const S = 96, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), m = Math.min(img.width, img.height); x.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S); cb(c.toDataURL('image/jpeg', .8)); }; img.onerror = () => toast('Could not read that image.'); img.src = r.result; };
@@ -135,15 +154,28 @@ function openShop() {
   const paint = () => {
     const o = own(), e = eq();
     const row = (kind, it, label) => { const has = o[kind].includes(it.id), on = e[kind] === it.id; return `<div class="qrow">${kind === 'frame' ? QB.avatar({ ...QB.me(), f: it.id }, 40) : ''}<div class="grow"><b>${it.name}</b><small>${has ? (QB.nixe() ? 'Unlocked ✨' : 'Owned') : it.cost + ' 🪙'}</small></div><button class="btn ${on ? 'ghost' : ''}" data-b="${kind}:${it.id}">${on ? 'Equipped' : has ? 'Equip' : 'Buy'}</button></div>`; };
+    const v = inv(), boostLeft = Math.max(0, Math.ceil((store.get('qb_xpb', 0) - Date.now()) / 60000));
+    const brow = b => `<div class="qrow"><div class="grow"><b>${b.name}</b><small>${b.info}${b.id === 'freeze' ? ' You have ' + v.freeze + '.' : ''}${b.id === 'xp2' && boostLeft ? ' <i class="live">Active: ' + boostLeft + ' min left</i>' : ''}</small></div><button class="btn" data-x="${b.id}">${QB.nixe() ? 'Free' : b.cost + ' 🪙'}</button></div>`;
     modal.hidden = false;
     modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h2>🛍️ Shop</h2><p class="sub">You have 🪙 <b>${QB.nixe() ? '∞ (MyBadNixe mode)' : coins()}</b>. Earn coins by answering, finishing quizzes, claiming quests and beating bosses.</p>
     <h3 style="margin:10px 0 4px">Ship skins (Boss Arena)</h3>${SHIPS.map(s => row('ship', s)).join('')}
+    <h3 style="margin:14px 0 4px">⚡ Boosters</h3>${BOOSTS.map(brow).join('')}
+    <h3 style="margin:14px 0 4px">Profile titles</h3>${TITLES.map(t => row('title', t)).join('')}
     <h3 style="margin:14px 0 4px">Avatar frames</h3>${FRAMES.map(f => row('frame', f)).join('')}${QB.nixe() ? row('frame', Frames.list.find(f => f.id === 'nixe')) : ''}
     ${QB.earnHtml()}<div class="acts"><button class="btn" id="ok">Done</button></div></div>`;
     modal.querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
-      const [kind, id] = b.dataset.b.split(':'), list = kind === 'ship' ? SHIPS : Frames.list, it = list.find(x => x.id === id), o2 = own();
-      if (!o2[kind].includes(id)) { if (coins() < it.cost) { toast('Not enough coins yet.'); FX.sfx('bad'); return; } store.set('qb_coins', coins() - it.cost); const raw = store.get('qb_own', {}); raw[kind] = [...(raw[kind] || []), id]; store.set('qb_own', raw); FX.sfx('coin'); }
+      const [kind, id] = b.dataset.b.split(':'), list = kind === 'ship' ? SHIPS : kind === 'title' ? TITLES : Frames.list, it = list.find(x => x.id === id), o2 = own();
+      if (!o2[kind].includes(id)) { if (coins() < it.cost) { toast('Not enough coins yet.'); FX.sfx('bad'); return; } store.set('qb_coins', coins() - it.cost); const raw = store.get('qb_own', {}); raw[kind] = [...(raw[kind] || []), id]; store.set('qb_own', raw); FX.sfx('coin'); QB.award('shopper'); if ((raw.ship || []).length + (raw.frame || []).length + (raw.title || []).length >= 6) QB.award('hoarder'); }
       store.set('qb_eq', { ...eq(), [kind]: id }); FX.sfx('equip'); paintPf(); paint();
+    });
+    modal.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
+      const bo = BOOSTS.find(x => x.id === b.dataset.x), free = QB.nixe();
+      if (!free && coins() < bo.cost) { toast('Not enough coins yet.'); FX.sfx('bad'); return; }
+      if (!free) store.set('qb_coins', coins() - bo.cost); FX.sfx('coin');
+      if (bo.id === 'xp2') { store.set('qb_xpb', Math.max(Date.now(), store.get('qb_xpb', 0)) + 30 * 60000); toast('⚡ Double XP active for 30 more minutes!'); QB.award('boosted'); }
+      else if (bo.id === 'freeze') { const w = inv(); w.freeze++; store.set('qb_inv', w); toast('🧊 Streak Freeze ready. It triggers by itself.'); }
+      else { const r = Math.random(), n = r < .6 ? 30 + (Math.random() * 51 | 0) : r < .9 ? 81 + (Math.random() * 70 | 0) : r < .99 ? 151 + (Math.random() * 100 | 0) : 400; store.set('qb_coins', coins() + n); toast('🎁 Lucky Chest: +' + n + ' coins' + (n === 400 ? ' JACKPOT!' : '')); FX.confetti(); QB.award('chest'); }
+      paintPf(); paint();
     });
     $('#ok').onclick = () => { close(); if ($('#coinv')) $('#coinv').textContent = coins(); };
   };

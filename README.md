@@ -1,4 +1,4 @@
-# MyBadQuiz - Exam Reviewer v1.9
+# MyBadQuiz - Exam Reviewer v2.0
 A new collection of quizzes!
 
 This website is for educational purposes only.
@@ -73,6 +73,18 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **Mobile:** the header is now one compact row plus the tab bar (it used to take three rows), the active tab scrolls into view, and notifications are smaller.
 - **Fixes:** hero coin count now updates with the header; Enter on the last answered question finishes a quiz (keyboard-only players were stuck); date inputs and cards have proper focus outlines.
 - **Leaderboard security:** see "Securing the Firebase leaderboard" below.
+
+## New v2.0
+
+- **Year and semester tabs:** 3rd Year 1st Sem (all current cards), 3rd Year 2nd Sem, 4th Year 1st Sem and 4th Year 2nd Sem. The empty semesters are ready for new cards. Each tab shows its subject count and mastery %, and Mega Mix, the filter chips and the counters follow the selected semester.
+- **Prefinals / Finals labels:** every card has a PREFINALS or FINALS ribbon (the Solid Edge CAD certification is Finals). Filter chips: All / Prefinals / Finals / CAD & Design.
+- **Adding a card later:** copy `data/_template.js`, set `term` (`"3-2"`, `"4-1"`, `"4-2"`...) and `stage` (`"pre"` or `"fin"`), add the `<script>` line in `index.html` and the file in `sw.js`. Old subjects are mapped in `data/terms.js`.
+- **New look:** refreshed theme, gradient hero, glass cards with icon tiles, tinted ribbons, semester tab bar.
+- **Badges:** 46 badges (was 29): Prefinals ace, Finals ready, Semester scout, Marathon, Hat-trick, Fortnight, Unbreakable, Legend, Mythic, Ascended, Bookworm, Mastermind, Treasure hunter, Shopper, Hoarder, Planner, Deep focus, Lucky, Boosted. Rarity borders (rare / epic / legendary). Duplicate icons fixed.
+- **Shop:** 5 new ship skins (11 total), 8 profile titles shown on your profile card, and boosters: Double XP (30 min), Streak Freeze (auto-saves a missed day) and Lucky Chest (random coins, jackpot chance).
+- **Focus timer:** the floating Focus 25 button runs a 25-minute study sprint and pays XP + coins.
+- **Fixes:** Mega Mix no longer mixes other semesters, header tabs no longer get cut off, service-worker cache updated (v2.0).
+
 
 ## Securing the Firebase leaderboard
 `config.js` is public by design, so the **database rules** are what protect the data. In the Firebase console go to **Realtime Database -> Rules**, paste one of these files and press **Publish**:

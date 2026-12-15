@@ -290,6 +290,25 @@ function go(t) {
   const view = ({ subjects: viewSubjects, practice: viewPractice, arena: viewArena, cards: viewCards, library: viewLibrary, history: viewHistory, ranks: () => QB.viewRanks(), about: () => QB.viewAbout() })[t];
   if (document.startViewTransition && document.documentElement.dataset.fx !== 'off') { try { document.startViewTransition(view); } catch (e) { view(); } } else view();
   scrollTo({ top: 0, behavior: 'smooth' });
+  const on = document.querySelector('#nav button.on'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
+/* ---------- exam planner ---------- */
+const exams = () => store.get('qb_exams', {});
+const dayDiff = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return null; const t = new Date(); return Math.round((new Date(+m[1], +m[2] - 1, +m[3]) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); };
+const examInfo = s => { const d = dayDiff(exams()[s.id]); if (d === null) return null; const mm = mas(), done = s.questions.filter(q => mlevel(mm[q[0]]) === 3).length, left = s.questions.length - done; return { s, d, done, left, per: left ? Math.ceil(left / Math.max(d, 1)) : 0 }; };
+const dayLabel = d => d < 0 ? 'Exam passed' : d === 0 ? 'Exam today!' : d === 1 ? 'Tomorrow' : 'In ' + d + ' days';
+const catOf = s => /-finals$/.test(s.id) ? 'finals' : (s.id === 'cad' || s.id === 'solidedge') ? 'design' : 'core';
+const SCAT = [['all', 'All'], ['core', 'Core'], ['finals', 'Finals'], ['design', 'CAD & Design']];
+const SF = { cat: 'all', q: '' };
+function examPlanner() {
+  const e = exams(), today = dkey();
+  modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Exam planner"><h2>📅 Exam planner</h2><p class="sub">Pick the date of each exam. The home page then shows a countdown and how many questions a day you need to master everything.</p>
+  <div class="exp">${SUBJ.map(s => `<label class="exr" style="--c:${s.color}"><span>${s.icon} <b>${esc(s.code)}</b> ${esc(s.title)}</span><input type="date" data-ed="${s.id}" min="${today}" value="${esc(e[s.id] || '')}" aria-label="Exam date for ${esc(s.title)}"></label>`).join('')}</div>
+  <div class="nav2"><button class="btn" id="exd">Done</button></div></div>`;
+  modal.hidden = false;
+  modal.querySelectorAll('[data-ed]').forEach(i => i.onchange = () => { const x = exams(); if (i.value) x[i.dataset.ed] = i.value; else delete x[i.dataset.ed]; store.set('qb_exams', x); if ($('#sg')) viewSubjects(); });
+  $('#exd').onclick = () => close();
 }
 
 /* ---------- subjects ---------- */
@@ -298,24 +317,37 @@ function viewSubjects() {
   const cardHtml = (s, i, mix) => {
     const mine = mix ? h : h.filter(x => x.sid === s.id), best = mine.length ? Math.max(...mine.map(x => x.pct)) : null;
     const mm = mas(), mt = mix ? total : s.questions.length, mc = mix ? masteredCount() : s.questions.filter(q => mlevel(mm[q[0]]) === 3).length;
-    return `<button class="card tilt" data-id="${s.id}" style="--c:${s.color};animation-delay:${i * 90}ms">
+    return `<button class="card tilt" data-id="${s.id}" style="--c:${s.color};animation-delay:${i * 90}ms">${!mix && catOf(s) === 'finals' ? '<em class="rib">FINALS</em>' : ''}
       <span class="ic">${s.icon}</span><small>${esc(s.code)}${s.course ? ' · ' + esc(s.course) : ''} · ${s.questions.length} questions</small>
       <h3>${esc(s.title)}</h3><span>${esc(s.description)}</span>
       <small>${best === null ? 'Not attempted yet' : `Best score: ${best}% · ${mine.length} attempt${mine.length > 1 ? 's' : ''}`}</small><div class="mini"><i style="width:${mc / mt * 100}%"></i></div><small>${mc}/${mt} mastered</small><span class="go">Start quiz</span></button>`;
   };
-  const rec = (() => { const m = mas(); return SUBJ.map(s => ({ s, r: s.questions.filter(q => mlevel(m[q[0]]) === 3).length / s.questions.length })).sort((a, b) => a.r - b.r)[0]; })();
+  const ex = SUBJ.map(examInfo).filter(x => x && x.d >= 0).sort((a, b) => a.d - b.d);
+  const rec = (() => { const m = mas(), e0 = ex.find(x => x.left > 0); if (e0) return { s: e0.s, r: e0.done / e0.s.questions.length, ex: e0 }; return SUBJ.map(s => ({ s, r: s.questions.filter(q => mlevel(m[q[0]]) === 3).length / s.questions.length })).sort((a, b) => a.r - b.r)[0]; })();
+  const exHtml = `<div class="exs"><div class="exh"><b>📅 Exam countdown</b><button class="chip" id="exp">${ex.length ? 'Edit dates' : 'Plan my exams'}</button></div>${ex.length ? `<div class="exl">${ex.slice(0, 4).map(x => `<button class="ex ${x.d <= 3 ? 'urg' : ''}" data-ex="${x.s.id}" style="--c:${x.s.color}"><span class="exd">${dayLabel(x.d)}</span><b>${esc(x.s.title)}</b><div class="mini"><i style="width:${x.done / x.s.questions.length * 100}%"></i></div><small>${x.left ? x.left + ' left to master · about ' + x.per + ' a day' : '✅ Fully mastered'}</small></button>`).join('')}</div>` : '<small>Set an exam date for a subject to get a countdown and a daily target.</small>'}</div>`;
   const mix = SUBJ.length > 1 ? { id: 'mix', code: 'ALL', title: 'Mega Mix', icon: '🌐', color: '#b08cff', description: 'Questions from every subject shuffled into one exam.', questions: { length: total } } : null;
   app.innerHTML = `
   <section class="hero">${QB.heroUser()}<h1>Review smarter for your exams.</h1>
   <p>Pick a subject card, choose your rules, and test yourself. Every answer can be found in the handouts.</p>
   <div class="stats"><span class="pill"><b data-count="${SUBJ.length}">${SUBJ.length}</b> subjects</span><span class="pill"><b data-count="${total}">${total}</b> questions</span><span class="pill">Level <b data-count="${lvl(p.xp)}">${lvl(p.xp)}</b></span><span class="pill">Day streak <b>${dayStreak()}</b> ${dayStreak() ? '🔥' : ''}</span>${st.t ? `<span class="pill">Accuracy <b>${acc}%</b></span>` : ''}</div>
-  ${rec ? `<button class="rec" id="rec">🎯 Suggested next: <b>${esc(rec.s.code)}</b> is your least mastered subject (${Math.round(rec.r * 100)}%). Start a practice round →</button>` : ''}
+  ${rec ? `<button class="rec" id="rec">🎯 Suggested next: <b>${esc(rec.s.title)}</b> ${rec.ex ? 'has your nearest exam (' + dayLabel(rec.ex.d).toLowerCase() + '). Aim for about ' + rec.ex.per + ' questions today' : 'is your least mastered subject (' + Math.round(rec.r * 100) + '%)'}. Start a practice round →</button>` : ''}
   <div class="goal"><span>Daily goal: <b>${Math.min(got, 20)}/20</b> questions${got >= 20 ? ' ✅' : ''}</span><div class="mini"><i style="width:${Math.min(got / 20, 1) * 100}%"></i></div></div>
   <div class="xp" title="${xpIn}/200 XP to next level"><i style="width:0" data-w="${xpIn / 2}"></i></div></section>
-  ${SUBJ.length >= 5 ? '<input class="search" id="sf" placeholder="Filter subjects… (name, code or course)" aria-label="Filter subjects">' : ''}
+  ${exHtml}
+  ${SUBJ.length >= 5 ? `<div class="fbar"><input class="search" id="sf" placeholder="Filter subjects… (name, code or course)" aria-label="Filter subjects" value="${esc(SF.q)}"><div class="chips" id="sc">${SCAT.map(([k, t]) => { const n = k === 'all' ? SUBJ.length : SUBJ.filter(s => catOf(s) === k).length; return n ? `<button class="chip ${SF.cat === k ? 'on' : ''}" data-cat="${k}">${t} <small>${n}</small></button>` : ''; }).join('')}</div></div>` : ''}
   <div class="grid" id="sg">${SUBJ.map((s, i) => cardHtml(s, i)).join('')}${mix ? cardHtml(mix, SUBJ.length, true) : ''}
   <div class="card add" style="animation-delay:${(SUBJ.length + 1) * 90}ms"><h3>More subjects soon</h3><small>Add a file in /data to create a new card.</small></div></div>`;
-  const sfi = $('#sf'); if (sfi) sfi.oninput = () => { const t = sfi.value.toLowerCase(); app.querySelectorAll('#sg .card[data-id]').forEach(c => { const sj = sub(c.dataset.id), hay = sj ? (sj.title + ' ' + sj.code + ' ' + sj.course).toLowerCase() : 'mega mix all'; c.style.display = hay.includes(t) ? '' : 'none'; }); };
+  const applyFilter = () => {
+    const t = SF.q.trim().toLowerCase(); let shown = 0;
+    app.querySelectorAll('#sg .card[data-id]').forEach(c => { const sj = sub(c.dataset.id), hay = sj ? (sj.title + ' ' + sj.code + ' ' + sj.course).toLowerCase() : 'mega mix all', ok = hay.includes(t) && (SF.cat === 'all' || (sj && catOf(sj) === SF.cat)); c.style.display = ok ? '' : 'none'; if (ok) shown++; });
+    const add = $('#sg .card.add'); if (add) add.style.display = SF.cat === 'all' && !t ? '' : 'none';
+    let em = $('#sgempty'); if (!shown) { if (!em) { em = document.createElement('p'); em.id = 'sgempty'; em.className = 'empty'; em.textContent = 'No subjects match. Try another filter.'; $('#sg').after(em); } } else if (em) em.remove();
+  };
+  const sfi = $('#sf'); if (sfi) sfi.oninput = () => { SF.q = sfi.value; applyFilter(); };
+  app.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { SF.cat = b.dataset.cat; app.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x === b)); applyFilter(); });
+  applyFilter();
+  const xb = $('#exp'); if (xb) xb.onclick = examPlanner;
+  app.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => start([b.dataset.ex], { ...O, auto: cfg.auto }, 'practice'));
   const rb = $('#rec'); if (rb) rb.onclick = () => start([rec.s.id], { ...O, auto: cfg.auto }, 'practice');
   if (FX.countAll) FX.countAll(app);
   requestAnimationFrame(() => setTimeout(() => { const x = $('.xp i'); if (x) x.style.width = x.dataset.w + '%'; }, 80));
@@ -692,7 +724,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'f') fifty();
   else if (k === 's') bookmark();
   else if (k === 'p') pause();
-  else if (k === 'arrowright' || k === 'enter') { if (Q.mode === 'quiz' ? Q.idx < Q.list.length - 1 : (Q.mode === 'practice' || locked())) next(); }
+  else if (k === 'arrowright' || k === 'enter') { if (Q.mode === 'quiz' ? Q.idx < Q.list.length - 1 : (Q.mode === 'practice' || locked())) next(); else if (k === 'enter' && Q.mode === 'quiz' && Q.ans[Q.idx] != null) tryFinish(); /* Enter on the last answered question finishes the quiz */ }
   else if (k === 'arrowleft' && Q.mode === 'quiz') move(-1);
 });
 

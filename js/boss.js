@@ -18,9 +18,9 @@ const ROAM = [
   { id: 'wraith', name: 'Mist Wraith', icon: '🌫️', art: 'ghost', col: '#6fe3d4', mods: { fog: 1 }, blurb: 'Pods fade into fog mid-fall. Read fast, remember.' },
   { id: 'final', name: 'The Final Exam', icon: '📝', art: 'skull', col: '#ff4d6d', mods: { wobble: 1, glitch: 1, accel: 1, fog: 1 }, hp: 30, blurb: 'Every mechanic at once. 30 health. Good luck.' }
 ];
-const SUB_MODS = { 'csa-finals': { accel: 1 }, 'lcd-finals': { glitch: 1, wobble: 1 }, cad: { wobble: 1 }, solidedge: { fog: 1 }, csa: {}, lcd: { glitch: 1 }, ddc: { accel: 1 }, fmss: { fog: 1 }, econ: { wobble: 1 }, fcs: { wobble: 1, glitch: 1 } };
+const SUB_MODS = { 'ddc-finals': { accel: 1, glitch: 1 }, 'fmss-finals': { fog: 1, wobble: 1 }, 'csa-finals': { accel: 1 }, 'lcd-finals': { glitch: 1, wobble: 1 }, cad: { wobble: 1 }, solidedge: { fog: 1 }, csa: {}, lcd: { glitch: 1 }, ddc: { accel: 1 }, fmss: { fog: 1 }, econ: { wobble: 1 }, fcs: { wobble: 1, glitch: 1 } };
 const TAG = { wobble: '〰 Wobble', glitch: '⚡ Glitch', accel: '🔥 Accelerate', fog: '🌫 Fog' };
-const SUB_ART = { 'csa-finals': 'robot', 'lcd-finals': 'golem', cad: 'drake', solidedge: 'kraken', csa: 'robot', lcd: 'golem', ddc: 'ghost', fmss: 'eye', econ: 'kraken', fcs: 'skull' };
+const SUB_ART = { 'ddc-finals': 'ghost', 'fmss-finals': 'eye', 'csa-finals': 'robot', 'lcd-finals': 'golem', cad: 'drake', solidedge: 'kraken', csa: 'robot', lcd: 'golem', ddc: 'ghost', fmss: 'eye', econ: 'kraken', fcs: 'skull' };
 const subBoss = s => ({ ...(s.boss || { name: 'Final Boss', icon: '👹' }), mods: (s.boss && s.boss.mods) || SUB_MODS[s.id] || {}, art: SUB_ART[s.id] || 'eye', col: s.color });
 const bossList = () => [...SUBJ.map(s => ({ ...subBoss(s), id: 's-' + s.id, ids: [s.id], blurb: 'Guards ' + s.code + ' (' + s.title + ').', color: s.color })), ...ROAM.map(b => ({ ...b, ids: null, color: b.col }))];
 QB.BOSS_LIST = bossList;

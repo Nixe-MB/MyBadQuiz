@@ -12,12 +12,30 @@ QB.lbStats = () => {
   const p = QB.prog(), st = QB.stats(), boss = store.get('qb_boss', {}), me = QB.me();
   return { n: QB.myName().slice(0, 14), l: QB.lvl(p.xp), x: p.xp, b: Object.values(boss).reduce((n, r) => n + (r.w || 0), 0), r: store.get('qb_rw', 0), m: mastered(), a: st.t >= 30 ? Math.round(st.c / st.t * 100) : 0, e: me.k === 'e' ? me.v : '', f: me.f || 'none', u: Date.now() };
 };
-let last = 0;
+let last = 0, myId = null;
+const apiKey = () => ((window.MBQ_CONFIG && MBQ_CONFIG.firebaseApiKey) || '').trim();
+/* optional anonymous sign-in (REST) so database rules can bind each entry to its owner */
+const authInfo = async () => {
+  if (!apiKey()) return null;
+  let a = store.get('qb_fbauth', null);
+  try {
+    if (a && a.exp > Date.now() + 60000) { myId = a.id; return a; }
+    if (a && a.rt) {
+      const d = await (await fetch('https://securetoken.googleapis.com/v1/token?key=' + apiKey(), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.rt) })).json();
+      if (d.id_token) { a = { t: d.id_token, rt: d.refresh_token, id: d.user_id, exp: Date.now() + (+d.expires_in || 3600) * 1000 }; store.set('qb_fbauth', a); myId = a.id; return a; }
+    }
+    const d = await (await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + apiKey(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) })).json();
+    if (d.idToken) { a = { t: d.idToken, rt: d.refreshToken, id: d.localId, exp: Date.now() + (+d.expiresIn || 3600) * 1000 }; store.set('qb_fbauth', a); myId = a.id; return a; }
+  } catch (e) {}
+  return null;
+};
+const meId = () => myId || uid();
+const nodeUrl = async () => { const a = await authInfo(); if (apiKey() && !a) return null; return `${baseUrl()}/lb/${a ? a.id : uid()}.json${a ? '?auth=' + encodeURIComponent(a.t) : ''}`; };
 QB.lbPush = async force => {
   if (!baseUrl() || !share()) return; if (!force && Date.now() - last < 30000) return; last = Date.now();
-  try { await fetch(`${baseUrl()}/lb/${uid()}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(QB.lbStats()) }); } catch (e) {}
+  try { const u = await nodeUrl(); if (u) await fetch(u, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(QB.lbStats()) }); } catch (e) {}
 };
-QB.lbToggle = async on => { if (on) { QB.lbPush(true); toast('Your stats are now visible on the leaderboard.'); } else if (baseUrl()) { try { await fetch(`${baseUrl()}/lb/${uid()}.json`, { method: 'DELETE' }); } catch (e) {} toast('Your stats were removed from the leaderboard.'); } };
+QB.lbToggle = async on => { if (on) { QB.lbPush(true); toast('Your stats are now visible on the leaderboard.'); } else if (baseUrl()) { try { const u = await nodeUrl(); if (u) await fetch(u, { method: 'DELETE' }); } catch (e) {} toast('Your stats were removed from the leaderboard.'); } };
 
 const CATS = [['x', 'XP & level', r => num(r.x) + ' XP · Lv ' + num(r.l)], ['b', 'Boss wins', r => num(r.b) + ' 👑'], ['r', 'Online wins', r => num(r.r) + ' 🏁'], ['m', 'Mastered', r => num(r.m) + ' 🧠'], ['a', 'Accuracy', r => num(r.a) + '%']];
 const S = { cat: 'x', scope: 'global' };
@@ -47,7 +65,7 @@ QB.viewRanks = async () => {
   if (S.scope === 'global' && c[0] === 'a') rows = rows.filter(r => num(r.a) > 0);
   rows = rows.filter(r => r && r.n).sort((a, b) => S.scope === 'local' ? (b.wins - a.wins) || (b.best - a.best) : num(b[c[0]]) - num(a[c[0]]) || num(b.x) - num(a.x)).slice(0, 50);
   const medal = ['🥇', '🥈', '🥉'];
-  box.innerHTML = (rows.length ? `<div class="lb">${rows.map((r, i) => `<div class="lbr ${r.n === mine.n && S.scope === 'local' || r._id === uid() ? 'me' : ''}" style="animation-delay:${Math.min(i, 14) * 35}ms"><span class="rk">${medal[i] || i + 1}</span>${QB.avatar({ k: 'e', v: r.e || '🙂', f: r.f }, 34)}<b>${esc(String(r.n).slice(0, 14))}${r.n === 'MyBadNixe' ? ' ✨' : ''}</b><span class="rs">${esc(c[2](r))}</span></div>`).join('')}</div>` : '') + (note ? `<div class="empty">${esc(note)}</div>` : '') +
+  box.innerHTML = (rows.length ? `<div class="lb">${rows.map((r, i) => `<div class="lbr ${r.n === mine.n && S.scope === 'local' || r._id === meId() ? 'me' : ''}" style="animation-delay:${Math.min(i, 14) * 35}ms"><span class="rk">${medal[i] || i + 1}</span>${QB.avatar({ k: 'e', v: r.e || '🙂', f: r.f }, 34)}<b>${esc(String(r.n).slice(0, 14))}${r.n === 'MyBadNixe' ? ' ✨' : ''}</b><span class="rs">${esc(c[2](r))}</span></div>`).join('')}</div>` : '') + (note ? `<div class="empty">${esc(note)}</div>` : '') +
     `<div class="panel" style="margin-top:16px"><h3 style="font-size:1.1rem">Your stats ${share() ? '' : '<small style="color:var(--mut)">(private)</small>'}</h3><div class="stats"><span class="pill">Lv <b>${mine.l}</b></span><span class="pill"><b>${mine.x}</b> XP</span><span class="pill">Boss wins <b>${mine.b}</b></span><span class="pill">Online wins <b>${mine.r}</b></span><span class="pill">Mastered <b>${mine.m}</b></span><span class="pill">Accuracy <b>${mine.a}%</b></span></div></div>`;
 };
 })();

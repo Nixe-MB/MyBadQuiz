@@ -1,0 +1,25 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "lb": {
+      ".read": true,
+      ".indexOn": ["x"],
+      "$uid": {
+        ".write": "true",
+        ".validate": "newData.hasChildren(['n','l','x','u'])",
+        "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 14" },
+        "l": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000" },
+        "x": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
+        "b": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+        "r": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+        "m": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+        "a": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+        "e": { ".validate": "newData.isString() && newData.val().length <= 8" },
+        "f": { ".validate": "newData.isString() && newData.val().length <= 30" },
+        "u": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

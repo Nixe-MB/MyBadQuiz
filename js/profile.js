@@ -84,7 +84,7 @@ const WEEKLY = [
 const weekKey = () => { const d = new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + '-W' + Math.ceil(((t - y0) / 864e5 + 1) / 7); };
 const seeded = key => { let seed = [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 11); return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; };
 const pickIds = (list, key, n) => { const rnd = seeded(key); return list.map(q => [rnd(), q.id]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]); };
-const COIN_FIX = n => { store.set('qb_coins', coins() + n); const c = $('#coinv'); if (c) c.textContent = coins(); const h = $('#coinh b'); if (h) { h.textContent = QB.nixe() ? '∞' : coins(); const p = h.parentElement; p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); } };
+const COIN_FIX = n => { store.set('qb_coins', coins() + n); const c = $('#coinv'); if (c) c.textContent = coins(); const hc = document.querySelector('.hero .me small [data-count]'); if (hc) { hc.dataset.count = coins(); hc.textContent = coins(); } const h = $('#coinh b'); if (h) { h.textContent = QB.nixe() ? '∞' : coins(); const p = h.parentElement; p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); } };
 QB.addCoins = n => { if (n) COIN_FIX(n); };
 function qstate(kind) {
   const key = kind === 'w' ? 'qb_wq' : 'qb_quest', stamp = kind === 'w' ? weekKey() : today(), list = kind === 'w' ? WEEKLY : QUESTS;

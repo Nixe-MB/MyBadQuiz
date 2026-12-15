@@ -1,12 +1,15 @@
-# MyBadQuiz - Exam Reviewer v1.8
+# MyBadQuiz - Exam Reviewer v1.9
 A new collection of quizzes!
 
 This website is for educational purposes only.
 Please use this website for your reviewer only.
 
-## Features
+## v1.0
 Subject cards · quiz mode with optional time limit · hints · instant right/wrong feedback (toggle) · shuffle questions/choices ·
-score ring + answer review · retry / retry wrong only · saved history (localStorage) · practice mode · light/dark theme ·
+score ring
+
+## v1.1
+Answer review · retry / retry wrong only · saved history (localStorage) · practice mode · light/dark theme ·
 keyboard shortcuts (1–4 answer, H hint, ←/→ navigate).
 
 ## v1.2
@@ -45,6 +48,14 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **APIs:** Wikipedia "Learn more", Web Speech read-aloud, Web Share for score cards, Screen Wake Lock, Fullscreen, PWA (installable, offline).
 - **Bug fixes:** overlapping toasts; sound spam when several events fire together; reset now clears everything; backups now include coins, shop items, quests and records; leaving an online game asks for confirmation; timed quizzes pause when you switch tabs; boss intro no longer rebuilds the DOM every frame; friendlier error handling.
 
+## v1.7
+- **Avatar frames redrawn as real artwork:** 17 animated vector frames around the avatar instead of colored circles, e.g. a spiral galaxy with nebulae and orbiting planets, living flames, angel wings, demon horns, ocean waves, sakura branch, circuit board, thunder storm, 8-bit pixels, frost crystals, enchanted vine, royal crown and more. Live previews in the profile and shop.
+- **Online:** new **🤪 Super Chaos** mode (wobbling screen, flashbangs with a loud bang and sometimes players' faces, pop-up ads with fake close buttons, intensity levels), new power-ups (😱 Jumpscare, 💥 Flashbang, 📢 Ad storm, 🌀 Dizzy), host-controlled jumpscare permission, and a pre-game lineup showing every player's picture during the countdown.
+- **Picture vault** for jumpscare images (unlimited, stored on your device), with random online image and generated-face fallbacks; the image is stretched over the whole screen.
+- **Ranks tab:** global leaderboard (optional Firebase setup) and a This-device board; sharing your stats is opt-in.
+- **Settings tabs:** General, Online & privacy (leaderboard sharing, Safe mode, jumpscare blocking, block pictures from others).
+- **Game feel:** XP ring and level badge on your avatar, floating +XP numbers, LEVEL UP banner with confetti, streak fire glow on quizzes, cursor sparkle trail.
+
 ## New v1.8 (review and fixes)
 - **Finals fixed:** CSA Finals and LCD Finals shared an id with CSA and LCD, so their cards, bosses and mastery opened the wrong subject. They now have their own ids (`csa-finals`, `lcd-finals`).
 - **Question banks cleaned at load:** questions with no valid correct answer (4 Solid Edge placeholders) and exact duplicates are skipped automatically, so "undefined" answers can no longer appear.
@@ -55,13 +66,29 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **Offline/PWA:** all subjects are pre-cached, and a failed script request no longer returns the home page.
 - **Misc:** storage errors in the sound module no longer break start-up, apostrophes are escaped in HTML, safer leaderboard id, leaderboard tab race fixed, privacy text on the About page corrected, `<noscript>` message.
 
-## v1.7
-- **Avatar frames redrawn as real artwork:** 17 animated vector frames around the avatar instead of colored circles, e.g. a spiral galaxy with nebulae and orbiting planets, living flames, angel wings, demon horns, ocean waves, sakura branch, circuit board, thunder storm, 8-bit pixels, frost crystals, enchanted vine, royal crown and more. Live previews in the profile and shop.
-- **Online:** new **🤪 Super Chaos** mode (wobbling screen, flashbangs with a loud bang and sometimes players' faces, pop-up ads with fake close buttons, intensity levels), new power-ups (😱 Jumpscare, 💥 Flashbang, 📢 Ad storm, 🌀 Dizzy), host-controlled jumpscare permission, and a pre-game lineup showing every player's picture during the countdown.
-- **Picture vault** for jumpscare images (unlimited, stored on your device), with random online image and generated-face fallbacks; the image is stretched over the whole screen.
-- **Ranks tab:** global leaderboard (optional Firebase setup) and a This-device board; sharing your stats is opt-in.
-- **Settings tabs:** General, Online & privacy (leaderboard sharing, Safe mode, jumpscare blocking, block pictures from others).
-- **Game feel:** XP ring and level badge on your avatar, floating +XP numbers, LEVEL UP banner with confetti, streak fire glow on quizzes, cursor sparkle trail.
+## New v1.9
+- **Two new subjects:** **DDC Finals** (IT2006 handouts 06 and 07: noise, parity, LRC, checksum, CRC, ARQ, security attacks, cryptography; 105 questions) and **FMSS Finals** (IT2016 handout 06: switches, solenoids, relays, rheostat, SCR; 68 questions). All worked examples (parity, LRC, checksum, CRC, relay and SCR currents) were recomputed and checked.
+- **Exam planner (new feature):** set an exam date per subject. The home page shows a countdown with progress and a daily target (questions left to master / days left). The "Suggested next" button now points at your nearest exam.
+- **Subject filters:** All / Core / Finals / CAD & Design chips next to the search box, plus a FINALS badge on finals cards.
+- **Mobile:** the header is now one compact row plus the tab bar (it used to take three rows), the active tab scrolls into view, and notifications are smaller.
+- **Fixes:** hero coin count now updates with the header; Enter on the last answered question finishes a quiz (keyboard-only players were stuck); date inputs and cards have proper focus outlines.
+- **Leaderboard security:** see "Securing the Firebase leaderboard" below.
+
+## Securing the Firebase leaderboard
+`config.js` is public by design, so the **database rules** are what protect the data. In the Firebase console go to **Realtime Database -> Rules**, paste one of these files and press **Publish**:
+
+| File | Use it when | Protects against |
+|---|---|---|
+| `database.rules.json` (recommended) | You enable anonymous sign-in (steps below) | Garbage data, huge values, extra fields, **and one player overwriting or deleting another player's entry** |
+| `database.rules.no-auth.json` | You do not want to set up sign-in | Garbage data, huge values, extra fields (but anyone can still overwrite any entry) |
+
+Steps for the recommended setup:
+1. Firebase console -> **Authentication -> Sign-in method -> Anonymous -> Enable**.
+2. **Project settings -> General -> Web API key**: copy it into `firebaseApiKey` in `config.js`.
+3. Publish `database.rules.json` as the rules.
+
+Notes: nobody can read anything except the `lb` leaderboard. Scores are still reported by the browser, so a determined cheater can post a fake score within the limits in the rules; that cannot be fully prevented without a server. Players can still remove their own entry from Settings.
+
 
 
 ## What's inside

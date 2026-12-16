@@ -58,6 +58,18 @@
         "p": {
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
         },
+        "cl": {
+          ".validate": "newData.isString() && newData.val().length <= 12 && newData.val().matches(/^[A-Za-z0-9_-]*$/)"
+        },
+        "w": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+        },
+        "wk": {
+          ".validate": "newData.isString() && newData.val().length <= 8"
+        },
+        "sb": {
+          ".validate": "newData.isString() && newData.val().length <= 40 && newData.val().matches(/^[A-Za-z0-9,]*$/)"
+        },
         "$other": {
           ".validate": false
         }
@@ -68,6 +80,15 @@
       "$uid": {
         ".write": "true",
         ".validate": "newData.isString() && newData.val().length <= 30000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)"
+      }
+    },
+    "rx": {
+      ".read": true,
+      "$tid": {
+        "$rid": {
+          ".write": "true",
+          ".validate": "newData.isString() && newData.val().matches(/^[abcd]$/)"
+        }
       }
     }
   }

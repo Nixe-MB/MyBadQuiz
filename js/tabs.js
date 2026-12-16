@@ -155,9 +155,10 @@ const TOOLS = {
   }]
 };
 let toolSel = 'base';
+const allT = () => ({ ...TOOLS, ...(QB.extraTools || {}) });
 QB.views.tools = function () {
-  app.innerHTML = hero('Toolbox', 'Handy calculators for logic circuits, data communications, electronics and economics. They run offline.') + `<div class="toolbar"><div class="subtabs">${Object.entries(TOOLS).map(([k, [t]]) => `<button class="${k === toolSel ? 'on' : ''}" data-t="${k}">${t}</button>`).join('')}</div></div><div class="panel" id="tb"></div>`;
-  const show = k => { toolSel = k; app.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === k)); TOOLS[k][1]($('#tb')); const u = store.get('qb_toolsused', {}); if (!u[k]) { u[k] = 1; store.set('qb_toolsused', u); QB.ev('tool'); QB.addXP(5); } };
+  app.innerHTML = hero('Toolbox', 'Handy calculators for logic circuits, data communications, electronics and economics. They run offline.') + `<div class="toolbar"><div class="subtabs">${Object.entries(allT()).map(([k, [t]]) => `<button class="${k === toolSel ? 'on' : ''}" data-t="${k}">${t}</button>`).join('')}</div></div><div class="panel" id="tb"></div>`;
+  const show = k => { toolSel = k; app.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === k)); (allT()[k] || TOOLS.base)[1]($('#tb')); const u = store.get('qb_toolsused', {}); if (!u[k]) { u[k] = 1; store.set('qb_toolsused', u); QB.ev('tool'); QB.addXP(5); } };
   app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => show(b.dataset.t)); show(toolSel);
 };
 

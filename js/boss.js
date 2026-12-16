@@ -30,7 +30,7 @@ const ARTS = ['eye', 'kraken', 'golem', 'drake', 'robot', 'ghost', 'skull', 'hiv
 const artFor = id => ARTS[[...String(id)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % ARTS.length];
 const SUB_ART = { 'ddc-finals': 'ghost', 'fmss-finals': 'eye', 'csa-finals': 'robot', 'lcd-finals': 'golem', cad: 'drake', solidedge: 'kraken', csa: 'robot', lcd: 'golem', ddc: 'ghost', fmss: 'eye', econ: 'kraken', fcs: 'skull' };
 const subBoss = s => ({ ...(s.boss || { name: 'Final Boss', icon: '👹' }), mods: (s.boss && s.boss.mods) || SUB_MODS[s.id] || {}, art: (s.boss && s.boss.art) || SUB_ART[s.id] || artFor(s.id), col: s.color });
-const bossList = () => [...SUBJ.map(s => ({ ...subBoss(s), id: 's-' + s.id, ids: [s.id], blurb: 'Guards ' + s.code + ' (' + s.title + ').', color: s.color })), ...ROAM.map(b => ({ ...b, ids: null, color: b.col }))];
+const bossList = () => [...SUBJ.map(s => ({ ...subBoss(s), id: 's-' + s.id, ids: [s.id], blurb: 'Guards ' + s.code + ' (' + s.title + ').', color: s.color })), ...ROAM.map(b => ({ ...b, ids: null, color: b.col })), ...(QB.eventBosses ? QB.eventBosses().map(b => ({ ...b, ids: null, color: b.col })) : [])];
 QB.BOSS_LIST = bossList;
 QB.bossMenu = function () {
   const pick = new Set(SUBJ.map(s => s.id)); let d = store.get('qb_diff', 'normal');
@@ -39,6 +39,7 @@ QB.bossMenu = function () {
     modal.hidden = false;
     modal.innerHTML = `<div class="sheet wide" role="dialog" aria-modal="true"><h2>👾 Choose your boss</h2><p class="sub">Subject bosses guard one subject. Roaming bosses use the subjects you select below.</p>
     <div class="row" style="border:0"><label>Difficulty</label><div class="chips">${Object.keys(DIFF).map(k => `<button class="chip ${d === k ? 'on' : ''}" data-d="${k}">${k}</button>`).join('')}</div></div>
+    <div class="row"><label>⚔ Boss Rush<small>Fight 3 random bosses in a row. Your hearts carry over.</small></label><button class="btn" id="brush">Start rush</button></div>
     <div class="row"><label>Roaming boss subjects</label><div class="chips">${subjChips(pick)}</div></div>
     <div class="bosses">${list.map((b, i) => { const r = rec[b.name]; return `<button class="bcard" data-b="${i}" style="--c:${b.color}"><canvas class="bprev" data-i="${i}" width="150" height="120"></canvas><b>${esc(b.name)}</b><small>${esc(b.blurb)}</small><span class="tags">${Object.keys(b.mods || {}).map(m => `<i>${TAG[m]}</i>`).join('') || '<i>Classic</i>'}${b.hp ? '<i>❤ ' + b.hp + ' HP</i>' : ''}</span><small>${r ? '👑 ' + r.w + ' wins · best ' + r.b : 'Not fought yet'}</small></button>`; }).join('')}</div>
     <div class="acts"><button class="btn ghost" id="cx">Close</button></div></div>`;
@@ -46,6 +47,7 @@ QB.bossMenu = function () {
     modal.querySelectorAll('.chip[data-d]').forEach(c => c.onclick = () => { d = c.dataset.d; paint(); });
     modal.querySelectorAll('.bcard').forEach(c => c.onclick = () => { const b = list[+c.dataset.b], ids = b.ids || [...pick]; if (!ids.length) return toast('Select at least one subject.'); store.set('qb_diff', d); close(); QB.bossGame(ids, d, { name: b.name, icon: b.icon, mods: b.mods, hp: b.hp, art: b.art, col: b.col }); });
     modal.querySelectorAll('.bprev').forEach(cv => { const b = list[+cv.dataset.i], x = cv.getContext('2d'); if (window.BossArt) BossArt.draw(x, b.art, { x: 75, y: 62, s: .46, t: 1, col: b.col, look: { x: 0, y: .8 } }); });
+    const br = $('#brush'); if (br) br.onclick = () => { const L = shuf(list).slice(0, 3).map(b => ({ ids: b.ids || [...pick], bdef: { name: b.name, icon: b.icon, mods: b.mods, hp: b.hp, art: b.art, col: b.col } })); if (L.some(x => !x.ids.length)) return toast('Select at least one subject.'); store.set('qb_diff', d); close(); QB.bossGame(L[0].ids, d, L[0].bdef, { rush: { i: 0, list: L, diff: d } }); };
     $('#cx').onclick = close;
   };
   paint();
@@ -59,13 +61,13 @@ QB.onStop.push(() => {
 });
 QB.DIFF = DIFF;
 
-QB.bossGame = function (ids, diff, bdef) {
+QB.bossGame = function (ids, diff, bdef, opts = {}) {
   const D0 = DIFF[diff] || DIFF.normal, s = sub(ids[0]), boss = bdef || subBoss(s), mods = boss.mods || {}, D = { ...D0, hp: boss.hp || D0.hp };
   QB.stop();
   const Q = QB.Q = {
-    ids, mode: 'boss', o: { count: 0, time: 0, sq: true, so: true, instant: true, auto: false }, pool: null, extra: { diff, bdef: boss }, base: shuf(ids.flatMap(id => bank(sub(id)))),
+    ids, mode: 'boss', o: { count: 0, time: 0, sq: true, so: true, instant: true, auto: false }, pool: null, extra: { diff, bdef: boss, rush: opts.rush }, base: shuf(ids.flatMap(id => bank(sub(id)))),
     idx: 0, list: [], ans: [], hints: new Set(), gone: {}, ff: 0, t0: Date.now(), left: 0, streak: 0, best: 0, ok: 0, seen: 0, done: false, fresh: false, paused: false,
-    lives: D.hearts, bmax: D.hp, bhp: D.hp, boss, score: 0, diff: D.name, flawless: true, usedUlt: false
+    lives: Math.min(D.hearts, opts.lives || D.hearts), bmax: D.hp, bhp: D.hp, boss, score: 0, diff: D.name, flawless: true, usedUlt: false
   };
   const hr = () => Array.from({ length: D.hearts }, (_, i) => `<span class="hrt ${i < Q.lives ? '' : 'lost'}">❤</span>`).join('');
   app.innerHTML = `<div class="arena" style="--c:${s.color}">

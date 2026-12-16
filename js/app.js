@@ -31,7 +31,7 @@ const QB = window.QB = { onStop: [], views: {} };
 /* stubs: js/profile.js replaces these with the real thing */
 Object.assign(QB, { ev() {}, addCoins() {}, heroUser: () => '', questsHtml: () => '', bindQuests() {}, arenaBar: () => '', bossRecord() {}, me: () => ({ k: 'e', v: '🦊' }), avatar: a => '' });
 const sub = id => SUBJ.find(s => s.id === id);
-const bank = s => s.questions.map(([q, o, a, h]) => ({ q, o, a, h, sid: s.id }));
+const bank = s => s.questions.map(([q, o, a, h, d, img]) => ({ q, o, a, h, sid: s.id, d, img }));
 const allQ = () => SUBJ.flatMap(bank);
 const DEF = { count: 25, time: 0, sq: true, so: true, instant: true, auto: false };
 let cfg = { ...DEF, ...store.get('qb_cfg', {}) }, Q = null, FC = null, timer = null, qTimer = null;
@@ -65,11 +65,12 @@ const BADGES = {
   c1000: ['🐉', 'Legend', 'Answer 1000 questions'], lvl15: ['🌌', 'Mythic', 'Reach level 15'], lvl20: ['🪐', 'Ascended', 'Reach level 20'],
   scholar100: ['📖', 'Bookworm', 'Master 100 questions'], scholar200: ['🧬', 'Mastermind', 'Master 200 questions'],
   rich: ['💰', 'Treasure hunter', 'Hold 500 coins at once'], shopper: ['🛍️', 'Shopper', 'Buy your first shop item'], hoarder: ['🎒', 'Hoarder', 'Own 6 shop items'],
-  planner: ['📝', 'Planner', 'Set an exam date'], hunter: ['🏹', 'Hunter', 'Defeat 5 different bosses'], boss10: ['🗡️', 'Boss collector', 'Defeat 10 different bosses'],
+  planner: ['📝', 'Planner', 'Set an exam date'], rush: ['⚔️', 'Boss rusher', 'Clear a 3-boss Boss Rush'], chal: ['🤝', 'Challenger', 'Finish a friend challenge'], mock: ['🎓', 'Exam ready', 'Score 75%+ on a Mock exam (20+ questions)'], srs20: ['🔁', 'Spaced pro', 'Answer 20 due review questions correctly'],
+  backup: ['💾', 'Safe & sound', 'Export a backup'], social: ['👥', 'Friendly', 'Add a friend from Ranks'], reacted: ['👏', 'Supportive', 'React to someone\'s profile'], showcase: ['🏅', 'Showoff', 'Pin 3 badges to your profile'], login7: ['📅', 'Regular', 'Claim 7 login calendar days'], festive: ['❄️', 'Festive', 'Finish 3 quizzes during Winter Festival'], spooky: ['🎃', 'Spooky', 'Finish 3 quizzes during Spooky Season'], cupid: ['💘', 'Cupid', 'Finish 3 quizzes during Love Week'], millionaire: ['💰', 'Millionaire', 'Reach the top of the Millionaire ladder'], scrambler: ['🔤', 'Unscrambled', 'Get a perfect Word Scramble'], hunter: ['🏹', 'Hunter', 'Defeat 5 different bosses'], boss10: ['🗡️', 'Boss collector', 'Defeat 10 different bosses'],
   gamer: ['🎮', 'Gamer', 'Play 10 mini-games'], blitz: ['⚡', 'Blitz master', 'Score 20+ in True/False Blitz'], memory: ['🃏', 'Sharp memory', 'Clear Memory Match in 14 moves or less'], spinner: ['🎰', 'Spin to win', 'Take a daily spin'],
   scribe: ['✍️', 'Scribe', 'Write 3 study notes'], toolsmith: ['🧰', 'Toolsmith', 'Use 3 different Toolbox calculators'], fashion: ['👗', 'Fashionista', 'Own 5 avatar frames'], focus: ['🍅', 'Deep focus', 'Finish a 25-minute Focus session'], chest: ['🎁', 'Lucky', 'Open a Lucky Chest'], boosted: ['🚀', 'Boosted', 'Use a Double XP boost']
 };
-const BTIER = { hunter: 'r', boss10: 'e', gamer: 'r', blitz: 'e', memory: 'e', scribe: 'r', toolsmith: 'r', fashion: 'e', c500: 'r', acc: 'r', streak20: 'r', scholar: 'r', week: 'r', flawless: 'r', ultimate: 'r', preAce: 'r', finalsAce: 'e', semester: 'r', marathon: 'r', hat: 'r', fort: 'e', scholar100: 'e', champion: 'e', master: 'e', lvl10: 'e', month: 'l', c1000: 'l', lvl15: 'l', lvl20: 'l', scholar200: 'l', rich: 'e' };
+const BTIER = { rush: 'e', chal: 'r', mock: 'e', srs20: 'r', backup: 'c', social: 'c', showcase: 'r', login7: 'r', millionaire: 'l', scrambler: 'r', festive: 'e', spooky: 'e', cupid: 'e', hunter: 'r', boss10: 'e', gamer: 'r', blitz: 'e', memory: 'e', scribe: 'r', toolsmith: 'r', fashion: 'e', c500: 'r', acc: 'r', streak20: 'r', scholar: 'r', week: 'r', flawless: 'r', ultimate: 'r', preAce: 'r', finalsAce: 'e', semester: 'r', marathon: 'r', hat: 'r', fort: 'e', scholar100: 'e', champion: 'e', master: 'e', lvl10: 'e', month: 'l', c1000: 'l', lvl15: 'l', lvl20: 'l', scholar200: 'l', rich: 'e' };
 const stats = () => store.get('qb_stats', { t: 0, c: 0, d: {} });
 function checkBadges() {
   const st = stats(), p = prog(), h = new Date().getHours(), m = mas(), ds = dayStreak();
@@ -114,7 +115,8 @@ const mas = () => store.get('qb_mas', {});
 function track(q, ok) { const m = mas(), r = m[q] || { s: 0, c: 0, w: 0 }; r.s++; if (ok) { r.c++; r.w = 0; } else r.w = 1; m[q] = r; store.set('qb_mas', m);
   const st = stats(), k = dkey(); st.t++; if (ok) st.c++; st.d[k] = (st.d[k] || 0) + 1;
   const ks = Object.keys(st.d).sort(); while (ks.length > 120) delete st.d[ks.shift()]; store.set('qb_stats', st);
-  if (st.t % 50 === 0) { const r = 10 + (Math.random() * 50 | 0); QB.addCoins(r); toast('🎁 Mystery chest! +' + r + ' coins'); FX.sfx('coin'); } }
+  if (st.t % 50 === 0) { const r = 10 + (Math.random() * 50 | 0); QB.addCoins(r); toast('🎁 Mystery chest! +' + r + ' coins'); FX.sfx('coin'); }
+  if (QB.onTrack) QB.onTrack(q, ok); }
 const mlevel = r => !r ? 0 : r.w ? 1 : (r.c >= 2 && r.c / r.s >= .7) ? 3 : 2;
 const MC = ['var(--bd)', '#ff6b6b', '#ffb347', '#3ddc97'], MN = ['Unseen', 'Weak', 'Learning', 'Mastered'];
 const masteredCount = () => Object.values(mas()).filter(r => mlevel(r) === 3).length;
@@ -130,7 +132,7 @@ function masteryMap(sid) {
 /* ---------- settings + palettes ---------- */
 const PAL = { circuit: ['#4fd1c5', '#0a1a24', '#10293a', '#12303f', '#25495a'], ember: ['#ff9f55', '#1a1210', '#2a1c17', '#2f201a', '#5a3a2e'], orchid: ['#c18cff', '#140f22', '#1f1833', '#251c3d', '#463668'], forest: ['#6ee7a0', '#0b1a14', '#10281d', '#13301f', '#27553c'],
   ocean: ['#38bdf8', '#071a2b', '#0c2a42', '#0e3150', '#1f5176'], sunset: ['#ff7a59', '#1c0f1a', '#2c1726', '#341b2c', '#5b2f48'], rose: ['#ff7ab6', '#1c0d17', '#2b1524', '#331a2b', '#5a2f4b'], mono: ['#e5e7eb', '#0d0d0f', '#17171b', '#1c1c21', '#33333a'], gold: ['#ffc857', '#151208', '#221c0d', '#292110', '#4d3f1c'], mint: ['#5eead4', '#06191a', '#0c2a2b', '#0f3334', '#1f5a5c'] };
-const set = () => ({ pal: 'circuit', fx: true, vol: 1, size: 100, music: true, respect: false, name: '', lb: false, safe: false, blockPics: false, scareOK: true, trail: true, ...store.get('qb_set', {}) });
+const set = () => ({ pal: 'circuit', fx: true, vol: 1, size: 100, music: true, respect: false, name: '', lb: false, safe: false, blockPics: false, scareOK: true, trail: true, dys: false, hc: false, big: false, pack: 'classic', hide: [], ...store.get('qb_set', {}) });
 QB.settings = () => set(); QB.safeMode = () => !!set().safe;
 function applySet() {
   const s = set(), r = document.documentElement, p = PAL[s.pal] || PAL.circuit, dark = r.dataset.theme === 'dark';
@@ -138,13 +140,14 @@ function applySet() {
   ['--bg', '--bg2', '--card', '--bd'].forEach((k, i) => dark ? r.style.setProperty(k, p[i + 1]) : r.style.removeProperty(k));
   r.style.fontSize = s.size + '%'; r.dataset.fx = s.fx ? 'on' : 'off';
   if (FX.setVol) FX.setVol(s.vol); if (FX.setCalm) FX.setCalm(!s.fx || (s.respect && matchMedia('(prefers-reduced-motion: reduce)').matches)); if (FX.setMusic) FX.setMusic(s.music); if (FX.setTrail) FX.setTrail(s.trail !== false);
+  r.dataset.dys = s.dys ? '1' : ''; r.dataset.hc = s.hc ? '1' : ''; r.dataset.big = s.big ? '1' : ''; if (FX.setPack) FX.setPack(s.pack); if (QB.applyTabs) QB.applyTabs(s.hide || []);
 }
 const ST = { tab: 'general', taps: 0 };
 function openSettings(tab) {
   if (typeof tab === 'string') ST.tab = tab;
   const paint = () => {
     const s = set(), secret = store.get('qb_secret', false); if (ST.tab === 'secret' && !secret) ST.tab = 'general';
-    const tabs = [['general', 'General'], ['online', 'Online & privacy'], ...(secret ? [['secret', '🤫 Secret']] : [])];
+    const tabs = [['general', 'General'], ['access', 'Access & data'], ['online', 'Online & privacy'], ...(secret ? [['secret', '🤫 Secret']] : [])];
     const general = `<div class="row"><label>Display name<small>Shown in races, boss raids and on score cards</small></label><input class="search" id="nm2" style="margin:0;width:170px" maxlength="14" value="${esc(s.name || '')}" placeholder="Your name"></div>
     <div class="row"><label>Color palette</label><div class="chips">${Object.keys(PAL).map(k => `<button class="chip ${s.pal === k ? 'on' : ''}" style="--c:${PAL[k][0]}" data-p="${k}">${k}</button>`).join('')}</div></div>
     <div class="row"><label>Visual effects<small>Background, particles, tilt, ripples</small></label>${sw('fx', s.fx)}</div>
@@ -160,7 +163,7 @@ function openSettings(tab) {
     <div class="row"><label>Safe mode<small>No flashbangs, screen shaking, jumpscares or loud scare sounds</small></label>${sw('safe', s.safe)}</div>
     <div class="row"><label>Allow jumpscares to hit me</label>${sw('scareOK', s.scareOK !== false)}</div>
     <div class="row"><label>Block pictures from other players<small>Jumpscares then use a generated face instead of their uploads</small></label>${sw('blockPics', s.blockPics)}</div>`;
-    modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h2 id="sth" title="Settings">Settings</h2><div class="subtabs" style="margin-bottom:12px">${tabs.map(([k, t]) => `<button class="${ST.tab === k ? 'on' : ''}" data-st="${k}">${t}</button>`).join('')}</div>${ST.tab === 'general' ? general : ST.tab === 'online' ? online : (QB.secretHtml ? QB.secretHtml() : '')}<div class="acts"><button class="btn" id="ok">Done</button></div></div>`;
+    modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h2 id="sth" title="Settings">Settings</h2><div class="subtabs" style="margin-bottom:12px">${tabs.map(([k, t]) => `<button class="${ST.tab === k ? 'on' : ''}" data-st="${k}">${t}</button>`).join('')}</div>${ST.tab === 'general' ? general : ST.tab === 'access' ? (QB.accessHtml ? QB.accessHtml(s) : '') : ST.tab === 'online' ? online : (QB.secretHtml ? QB.secretHtml() : '')}<div class="acts"><button class="btn" id="ok">Done</button></div></div>`;
     const up = o => { store.set('qb_set', { ...set(), ...o }); applySet(); paint(); };
     modal.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { ST.tab = b.dataset.st; paint(); });
     modal.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const k = b.dataset.sw, cur = k === 'scareOK' || k === 'trail' ? s[k] !== false : !!s[k]; up({ [k]: !cur }); if (k === 'lb' && QB.lbToggle) QB.lbToggle(!cur); });
@@ -171,6 +174,7 @@ function openSettings(tab) {
     const rst = $('#rst'); if (rst) rst.onclick = () => { if (confirm('Erase ALL MyBadQuiz data on this device?')) { Object.keys(localStorage).filter(k => k.startsWith('qb_')).forEach(k => localStorage.removeItem(k)); toast('Data reset. Reloading…'); setTimeout(() => location.reload(), 600); } };
     const inst = $('#inst'); if (inst) inst.onclick = () => QB.install && QB.install();
     $('#sth').onclick = () => { if (secret) return; if (++ST.taps >= 5) { store.set('qb_secret', true); toast('🤫 You found the secret tab!'); FX.sfx('level'); ST.tab = 'secret'; paint(); } };
+    if (ST.tab === 'access' && QB.accessBind) QB.accessBind(modal, up);
     if (ST.tab === 'secret' && QB.secretBind) QB.secretBind();
     $('#ok').onclick = close;
   };
@@ -180,7 +184,7 @@ function openSettings(tab) {
 /* ---------- command palette (Ctrl+K or /) ---------- */
 function palette() {
   const cmds = [
-    ...['subjects', 'practice', 'arena', 'games', 'cards', 'library', 'quests', 'shop', 'tools', 'notes', 'history', 'ranks', 'about'].map(t => ({ n: 'Go to ' + t, f: () => go(t) })),
+    ...['subjects', 'practice', 'arena', 'games', 'study', 'cards', 'library', 'quests', 'shop', 'tools', 'notes', 'history', 'ranks', 'about'].map(t => ({ n: 'Go to ' + t, f: () => go(t) })),
     ...SUBJ.map(s => ({ n: 'Quiz: ' + s.title, f: () => setup([s.id], 'quiz') })),
     ...SUBJ.map(s => ({ n: 'Boss battle: ' + s.title, f: () => startBoss([s.id]) })),
     { n: 'Daily challenge', f: startDaily }, { n: 'Online race', f: () => QB.versus() }, { n: 'Weak spots review', f: startWeak }, { n: 'Survival mode', f: () => startSurvival(SUBJ.map(s => s.id)) },
@@ -348,7 +352,7 @@ function viewSubjects() {
   const rec = (() => { const m = mas(), e0 = ex.find(x => x.left > 0); if (e0) return { s: e0.s, r: e0.done / e0.s.questions.length, ex: e0 }; return SUBJ.map(s => ({ s, r: s.questions.filter(q => mlevel(m[q[0]]) === 3).length / s.questions.length })).sort((a, b) => a.r - b.r)[0]; })();
   const termHtml = `<div class="terms" role="tablist" aria-label="Year and semester">${TERMS.map(t => { const ss = SUBJ.filter(s => s.term === t.id), q = ss.reduce((n, s) => n + s.questions.length, 0), mm2 = mas(), dn = ss.reduce((n, s) => n + s.questions.filter(x => mlevel(mm2[x[0]]) === 3).length, 0); return `<button class="term ${t.id === TERM ? 'on' : ''}" role="tab" aria-selected="${t.id === TERM}" data-term="${t.id}"><span class="ty">${t.icon}</span><b>${esc(t.label)}</b><small>${ss.length ? ss.length + ' subject' + (ss.length > 1 ? 's' : '') + ' · ' + Math.round(dn / q * 100) + '% mastered' : 'Coming soon'}</small></button>`; }).join('')}</div>`;
   const spinReady = store.get('qb_spin', '') !== new Date().toDateString();
-  const qaHtml = `<div class="qa"><button class="chip" id="qarand">🎲 Surprise me</button><button class="chip" data-go="games">⚡ Blitz</button><button class="chip ${spinReady ? 'hot' : ''}" data-go="games">🎰 ${spinReady ? 'Daily spin ready!' : 'Daily spin'}</button><button class="chip" data-go="quests">🎯 Quests</button><button class="chip" data-go="tools">🧰 Tools</button><button class="chip" data-go="notes">📝 Notes</button></div>`;
+  const qaHtml = `${QB.eventBanner ? QB.eventBanner() : ''}<div class="qa">${QB.dueChip ? QB.dueChip() : ''}<button class="chip" id="qarand">🎲 Surprise me</button><button class="chip" data-go="games">⚡ Blitz</button><button class="chip ${spinReady ? 'hot' : ''}" data-go="games">🎰 ${spinReady ? 'Daily spin ready!' : 'Daily spin'}</button><button class="chip" data-go="quests">🎯 Quests</button><button class="chip" data-go="tools">🧰 Tools</button><button class="chip" data-go="notes">📝 Notes</button>${QB.installEvt && !matchMedia('(display-mode: standalone)').matches ? '<button class="chip" data-act="install">⬇ Install app</button>' : ''}</div>`;
   const exHtml = `<div class="exs"><div class="exh"><b>📅 Exam countdown</b><button class="chip" id="exp">${ex.length ? 'Edit dates' : 'Plan my exams'}</button></div>${ex.length ? `<div class="exl">${ex.slice(0, 4).map(x => `<button class="ex ${x.d <= 3 ? 'urg' : ''}" data-ex="${x.s.id}" style="--c:${x.s.color}"><span class="exd">${dayLabel(x.d)}</span><b>${esc(x.s.title)}</b><div class="mini"><i style="width:${x.done / x.s.questions.length * 100}%"></i></div><small>${x.left ? x.left + ' left to master · about ' + x.per + ' a day' : '✅ Fully mastered'}</small></button>`).join('')}</div>` : '<small>Set an exam date for a subject to get a countdown and a daily target.</small>'}</div>`;
   const mix = TS.length > 1 ? { id: 'mix', code: 'ALL', title: 'Mega Mix', icon: '🌐', color: '#b08cff', description: 'Questions from every subject shuffled into one exam.', questions: { length: total } } : null;
   app.innerHTML = `
@@ -619,12 +623,12 @@ function renderQ() {
     <div class="qbar"><i id="qbar" style="width:${Q.ql / Q.qt * 100}%"></i></div><div class="meta" style="text-align:right;margin:-6px 0 10px">⏱ <span id="qn">${Q.ql}</span>s</div>`
     : surv ? `<div class="hud ${fx === 'hurt' ? 'hurt' : ''}"><b>Survival · score ${Q.ok}</b><div class="hearts">${hearts(Q.lives, 3)}</div></div>` : '';
   const metaTxt = plain ? `Question ${Q.idx + 1} of ${n} · ${answered} answered` : `${boss ? 'Round ' + (Q.seen + (lock ? 0 : 1)) + ' · ' : ''}Streak <b>${Q.streak >= 3 ? '<span class="flame">🔥</span>' : ''}${Q.streak}</b> · Best <b>${Q.best}</b> · ${Q.ok}/${Q.seen}`;
-  const ffOff = lock || a != null || Q.gone[Q.idx] || (!inf && Q.ff <= 0);
+  const ffOff = Q.mock || lock || a != null || Q.gone[Q.idx] || (!inf && Q.ff <= 0);
   app.innerHTML = `<div class="quiz ${Q.streak >= 5 ? 'hot' : ''}" style="--c:${s.color}">${hud}
   <div class="qtop"><span class="meta">${metaTxt}</span>
   <span style="display:flex;gap:8px;align-items:center">${plain && Q.o.time ? '<button class="btn ghost" id="pz" style="padding:6px 12px" aria-label="Pause">⏸</button>' : ''}${plain && Q.o.time ? `<span class="timer ${Q.left <= 60 ? 'warn' : ''}" id="tm">${fmt(Math.max(Q.left, 0))}</span>` : ''}</span></div>
   ${plain ? `<div class="bar"><i style="width:${(Q.idx / n) * 100}%" id="pb"></i></div>` : ''}
-  <div class="qcard ${fresh ? 'in' : ''}"><button class="star ${saved ? 'on' : ''}" id="bk" aria-label="Save question" title="Save (S)">★</button><button class="ico say" data-say="${esc(q.q + '. ' + q.ord.map((oi, p) => L[p] + '. ' + q.o[oi]).join('. '))}" aria-label="Read aloud" title="Read aloud">🔊</button><span class="tag">${esc(s.code)}</span><h2>${esc(q.q)}</h2>
+  <div class="qcard ${fresh ? 'in' : ''}"><button class="star ${saved ? 'on' : ''}" id="bk" aria-label="Save question" title="Save (S)">★</button><button class="ico say" data-say="${esc(q.q + '. ' + q.ord.map((oi, p) => L[p] + '. ' + q.o[oi]).join('. '))}" aria-label="Read aloud" title="Read aloud">🔊</button><span class="tag">${esc(s.code)}</span>${QB.qMeta ? QB.qMeta(q) : ''}<h2>${esc(q.q)}</h2>${q.img ? `<img class="qimg" src="${esc(q.img)}" alt="Question picture" loading="lazy">` : ''}
   <div class="opts ${fresh ? 'fresh' : ''}">${q.ord.map((oi, p) => {
     let c = 'opt'; if (a === p) c += ' sel'; if (gone.includes(p)) c += ' gone';
     if (lock) { c += ' lock'; if (oi === q.a) c += ' ok'; else if (a === p) c += ' bad'; else c += ' dim'; }
@@ -632,7 +636,7 @@ function renderQ() {
   }).join('')}</div>
   ${lock ? `<div class="fb ${right ? 'ok' : 'bad'}">${right ? '✓ Correct!' : (a === -1 ? '⏱ Time is up. ' : '✗ Not quite. ') + 'The correct answer is ' + L[q.ord.indexOf(q.a)] + '.'}</div>` : ''}
   ${Q.hints.has(Q.idx) || (lock && Q.mode !== 'quiz') ? `<div class="hint"><b>${lock && Q.mode !== 'quiz' ? 'Reference' : 'Hint'}:</b> ${esc(q.h)}</div>` : ''}
-  <div class="nav2"><div><button class="btn ghost" id="hb">💡 Hint</button><button class="btn ghost" id="ff" ${ffOff ? 'disabled' : ''}>½ 50/50${inf ? '' : ' (' + Q.ff + ')'}</button>${plain ? '<button class="btn ghost" id="pv" ' + (Q.idx ? '' : 'disabled') + '>← Back</button>' : ''}</div>
+  <div class="nav2"><div><button class="btn ghost" id="hb" ${Q.mock ? 'disabled' : ''}>💡 Hint</button><button class="btn ghost" id="ff" ${ffOff ? 'disabled' : ''}>½ 50/50${inf ? '' : ' (' + Q.ff + ')'}</button>${plain ? '<button class="btn ghost" id="pv" ' + (Q.idx ? '' : 'disabled') + '>← Back</button>' : ''}</div>
   <div>${plain ? (Q.idx < n - 1 ? '<button class="btn" id="nx">Next →</button>' : '') + '<button class="btn ' + (Q.idx < n - 1 ? 'ghost' : '') + '" id="fn">Finish</button>'
     : `<button class="btn ghost" id="fn">${Q.mode === 'practice' ? 'End session' : 'Give up'}</button><button class="btn" id="nx" ${Q.mode === 'practice' || lock ? '' : 'disabled'}>${a == null ? 'Skip →' : 'Next →'}</button>`}</div></div></div>
   ${plain ? `<div class="dots">${Q.list.map((_, i) => `<i class="${Q.ans[i] != null ? 'a' : ''} ${i === Q.idx ? 'now' : ''}" data-i="${i}" title="Question ${i + 1}"></i>`).join('')}</div>` : ''}</div>`;
@@ -703,6 +707,7 @@ function finish() {
     if (Q.mode === 'quiz' && !mixed && total >= 10 && pct >= 90) award(s.stage === 'fin' ? 'finalsAce' : 'preAce'); if (Q.mode === 'quiz' && total >= 50) award('marathon'); if (h.filter(x => x.pct === 100).length >= 3) award('hat');
     if (Q.mode === 'quiz' && pct === 100 && total >= 5) { award('perfect'); QB.addCoins(30); toast('💯 Perfect score bonus +30 coins'); } if (Q.mode === 'quiz' && pct === 100 && total >= 10 && !Q.usedHelp) award('nohint'); if (Q.mode === 'quiz' && mixed) award('mix');
     if (Q.mode === 'quiz' && total >= 25 && pct >= 80 && secs < 300) award('fast');
+    if (Q.mock && pct >= 75 && total >= 20) award('mock');
     if (won) { award('boss'); if (Q.flawless) award('flawless'); }
     if (boss) { QB.bossRecord(Q.boss, won, Q.score); if (won) QB.ev('bossWin'); QB.addCoins(won ? 40 : 5); }
     if (Q.daily) { const first = store.get('qb_daily', {}).date !== new Date().toDateString(); if (first) { store.set('qb_daily', { date: new Date().toDateString(), score, total }); award('daily'); QB.addCoins(20); } else toast('Daily reward already claimed today. Replays are just practice.'); }
@@ -727,6 +732,7 @@ function finish() {
   const cd = { title, pct, score, total, secs, heading, pts: Q.score, code: mixed ? 'MIX' : s.code };
   $('#sc').onclick = () => shareCard(cd); $('#shr').onclick = () => shareCard({ ...cd, share: true });
   $('#hm').onclick = () => { Q = null; go('subjects'); };
+  if (QB.afterFinish) { try { QB.afterFinish(Q, { score, total, pct, title, won, rows }); } catch (e) {} }
   app.querySelectorAll('[data-f]').forEach(c => c.onclick = () => {
     app.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === c));
     $('#rl').innerHTML = rows.filter(r => c.dataset.f === 'all' || r.st !== 'ok').map((r, i) => rev(r, i)).join('');

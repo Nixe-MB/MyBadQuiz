@@ -24,5 +24,5 @@ QB.viewAbout = function () {
   <div class="panel"><h2>Shortcuts</h2><ul class="kbd">
   <li><kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd> command palette</li><li><kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> answer</li><li><kbd>H</kbd> hint · <kbd>F</kbd> 50/50 (quiz) or freeze (boss)</li><li><kbd>S</kbd> save question · <kbd>P</kbd> pause</li><li><kbd>←</kbd> <kbd>→</kbd> navigate · <kbd>Space</kbd> flip card / ultimate</li></ul></div>
   <div class="panel"><h2>For whoever hosts it</h2><p>Everything is plain HTML, CSS and JavaScript, so it runs on GitHub Pages with no build step. Add a subject by copying a file in <code>data/</code>, editing the questions, and adding one <code>&lt;script&gt;</code> line to <code>index.html</code>. The README explains the details.</p></div>
-  <p class="sub" style="text-align:center">MyBadQuiz v2.1 · made by students, for students. Study hard, and rest too.</p></div>`;
+  <p class="sub" style="text-align:center">MyBadQuiz v2.2 · made by students, for students. Study hard, and rest too.</p></div>`;
 };

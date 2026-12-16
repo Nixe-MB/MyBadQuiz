@@ -18,7 +18,7 @@ const SHIPS = [
 const TITLES = [
   { id: 'none', name: 'No title', cost: 0 }, { id: 'rookie', name: '🌱 Rookie Reviewer', cost: 40 }, { id: 'night', name: '🌙 Night Crawler', cost: 80 },
   { id: 'bug', name: '🐛 Bug Hunter', cost: 120 }, { id: 'circuit', name: '⚡ Circuit Breaker', cost: 180 }, { id: 'slayer', name: '⚔️ Exam Slayer', cost: 260 },
-  { id: 'sage', name: '📜 Handout Sage', cost: 340 }, { id: 'legend', name: '👑 Living Legend', cost: 700 }
+  { id: 'sage', name: '📜 Handout Sage', cost: 340 }, { id: 'frost', name: '❄️ Frost Walker', cost: 120, ev: 'winter' }, { id: 'pumpk', name: '🎃 Pumpkin Lord', cost: 120, ev: 'halloween' }, { id: 'heartb', name: '💘 Heartbreaker', cost: 120, ev: 'valentine' }, { id: 'legend', name: '👑 Living Legend', cost: 700 }
 ];
 const TRAILS = [{ id: 'default', name: 'Theme color', col: '', cost: 0 }, { id: 'gold', name: 'Gold dust', col: '#ffd166', cost: 60 }, { id: 'pink', name: 'Bubblegum', col: '#ff7ad9', cost: 60 }, { id: 'ice', name: 'Frost', col: '#7fe0ff', cost: 80 }, { id: 'lime', name: 'Toxic lime', col: '#9dff2e', cost: 80 }, { id: 'fire', name: 'Embers', col: '#ff7a3d', cost: 100 }, { id: 'rainbow', name: 'Rainbow', col: 'rainbow', cost: 160 }];
 const BOOSTS = [
@@ -51,6 +51,8 @@ const today = () => QB.dkey();
 /* ---------- avatar ---------- */
 QB.me = () => { const a = getSet().avatar || { k: 'e', v: '🦊' }; let f = eq().frame; if (f === 'nixe' && !QB.nixe()) f = 'none'; return { ...a, f }; };
 QB.nixe = () => QB.myName() === 'MyBadNixe';
+QB.myClass = () => String(getSet().cls || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12);
+QB.mySB = () => { const have = QB.prog().badges; return (getSet().sb || []).filter(k => have.includes(k)).slice(0, 3).join(',').slice(0, 40); };
 QB.myBio = () => (getSet().bio || '').trim().slice(0, 60);
 QB.myName = () => (getSet().name || '').trim() || 'Player';
 QB.cleanAvatar = a => {
@@ -82,15 +84,18 @@ function openProfile() {
     const a = getSet().avatar || { k: 'e', v: '🦊' }, o = own(), e = eq();
     modal.hidden = false;
     modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h2>Your profile</h2><p class="sub">Shown in races, boss raids and on your score card.</p>
-    <div class="me" style="margin-bottom:12px">${QB.avatar(QB.me(), 64)}<div><input class="search" id="pn" style="margin:0 0 6px;width:220px" maxlength="14" placeholder="Display name" value="${esc(getSet().name || '')}"><input class="search" id="pbio" style="margin:0;width:220px" maxlength="60" placeholder="Short bio / status (shown in Ranks)" value="${esc(getSet().bio || '')}"></div></div>
+    <div class="me" style="margin-bottom:12px">${QB.avatar(QB.me(), 64)}<div><input class="search" id="pn" style="margin:0 0 6px;width:220px" maxlength="14" placeholder="Display name" value="${esc(getSet().name || '')}"><input class="search" id="pbio" style="margin:0 0 6px;width:220px" maxlength="60" placeholder="Short bio / status (shown in Ranks)" value="${esc(getSet().bio || '')}"><input class="search" id="pcls" style="margin:0;width:220px;text-transform:uppercase" maxlength="12" placeholder="Class / group code (optional)" value="${esc(getSet().cls || '')}"></div></div>
     <label class="sub" style="display:block;margin-bottom:6px">Pick an avatar</label>
     <div class="avgrid">${EMO.map(m => `<button class="avb ${a.k === 'e' && a.v === m ? 'on' : ''}" data-e="${m}">${m}</button>`).join('')}</div>
     <div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn ghost" id="up">📷 Upload your own photo</button>${a.k === 'i' ? '<button class="btn ghost" id="rm">Remove photo</button>' : ''}<input type="file" id="uf" accept="image/*" hidden></div>
     <p class="sub" style="font-size:.8rem">Photos are cropped to a small square and stay on your device. They are only shared with people in a room you join, and they appear on your Ranks profile only if you turn on "Share my stats".</p>
     <div class="row" style="display:block"><label>Avatar frame<small>Buy more in the Shop</small></label><div class="fgrid">${FRAMES.concat(QB.nixe() ? [Frames.list.find(f => f.id === 'nixe')] : []).filter(f => o.frame.includes(f.id)).map(f => `<button class="fbtn ${e.frame === f.id ? 'on' : ''}" data-f="${f.id}" title="${f.name}">${QB.avatar({ ...QB.me(), f: f.id }, 42)}<small>${f.name}</small></button>`).join('')}</div></div>
+    <div class="row" style="display:block"><label>Showcase badges<small>Pick up to 3. They show on your Ranks profile.</small></label><div class="chips">${QB.prog().badges.length ? QB.prog().badges.map(k => `<button class="chip ${(getSet().sb || []).includes(k) ? 'on' : ''}" data-sb="${k}" title="${esc(QB.BADGES[k] ? QB.BADGES[k][1] : k)}">${QB.BADGES[k] ? QB.BADGES[k][0] : '🏅'}</button>`).join('') : '<small class="sub">Earn a badge first.</small>'}</div></div>
     <div class="acts"><button class="btn" id="ok">Done</button></div></div>`;
     modal.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { putSet({ avatar: { k: 'e', v: b.dataset.e } }); FX.sfx('equip'); paintPf(); paint(); });
     modal.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { store.set('qb_eq', { ...eq(), frame: b.dataset.f }); FX.sfx('equip'); paintPf(); paint(); });
+    $('#pcls').onchange = ev => { const v = ev.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12); ev.target.value = v; putSet({ cls: v }); toast(v ? 'Class code set: ' + v : 'Class code cleared'); };
+    modal.querySelectorAll('[data-sb]').forEach(b => b.onclick = () => { let l = getSet().sb || []; const k = b.dataset.sb; l = l.includes(k) ? l.filter(x => x !== k) : [...l, k].slice(-3); putSet({ sb: l }); if (l.length >= 3) QB.award('showcase'); FX.sfx('equip'); paint(); });
     $('#pbio').onchange = ev => { putSet({ bio: ev.target.value.trim().slice(0, 60) }); };
     $('#pn').onchange = ev => { putSet({ name: ev.target.value.trim().slice(0, 14) }); };
     $('#up').onclick = () => $('#uf').click();
@@ -107,6 +112,7 @@ const WEEKLY = [
   { id: 'w_answer150', t: 'Answer 150 questions this week', ev: 'answer', n: 150, xp: 150, c: 80 }, { id: 'w_boss3', t: 'Defeat 3 bosses this week', ev: 'bossWin', n: 3, xp: 200, c: 120 },
   { id: 'w_quiz5', t: 'Finish 5 quizzes this week', ev: 'quiz', n: 5, xp: 120, c: 70 }, { id: 'w_race2', t: 'Finish 2 online games this week', ev: 'race', n: 2, xp: 160, c: 100 }, { id: 'w_game10', t: 'Play 10 mini-games this week', ev: 'game', n: 10, xp: 120, c: 70 }, { id: 'w_focus3', t: 'Finish 3 Focus sessions this week', ev: 'focus', n: 3, xp: 130, c: 75 }, { id: 'w_cards40', t: 'Review 40 flashcards this week', ev: 'card', n: 40, xp: 100, c: 60 }
 ];
+QB.weekKey = () => weekKey();
 const weekKey = () => { const d = new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + '-W' + Math.ceil(((t - y0) / 864e5 + 1) / 7); };
 const seeded = key => { let seed = [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 11); return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; };
 const pickIds = (list, key, n) => { const rnd = seeded(key); return list.map(q => [rnd(), q.id]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]); };
@@ -168,8 +174,8 @@ function openShop(page) {
     <h3 style="margin:10px 0 4px">Ship skins (Boss Arena)</h3>${SHIPS.map(s => row('ship', s)).join('')}
     <h3 style="margin:14px 0 4px">⚡ Boosters</h3>${BOOSTS.map(brow).join('')}
     <h3 style="margin:14px 0 4px">✨ Cursor trails</h3>${TRAILS.map(t => row('trail', t)).join('')}
-    <h3 style="margin:14px 0 4px">Profile titles</h3>${TITLES.map(t => row('title', t)).join('')}
-    <h3 style="margin:14px 0 4px">Avatar frames</h3>${FRAMES.map(f => row('frame', f)).join('')}${QB.nixe() ? row('frame', Frames.list.find(f => f.id === 'nixe')) : ''}
+    <h3 style="margin:14px 0 4px">Profile titles</h3>${TITLES.filter(t => !t.ev || o.title.includes(t.id) || (QB.event && QB.event() && QB.event().id === t.ev)).map(t => row('title', t)).join('')}
+    <h3 style="margin:14px 0 4px">Avatar frames</h3>${FRAMES.filter(f => !Frames.event[f.id] || o.frame.includes(f.id) || (QB.event && QB.event() && QB.event().id === Frames.event[f.id])).map(f => row('frame', f)).join('')}${QB.nixe() ? row('frame', Frames.list.find(f => f.id === 'nixe')) : ''}
     ${QB.earnHtml()}<div class="acts"><button class="btn" id="ok">Done</button></div></div>${page ? '</div>' : ''}`;
     host.querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
       const [kind, id] = b.dataset.b.split(':'), list = kind === 'ship' ? SHIPS : kind === 'title' ? TITLES : kind === 'trail' ? TRAILS : Frames.list, it = list.find(x => x.id === id), o2 = own();

@@ -17,6 +17,23 @@ window.Frames = (() => {
   const mirror = inner => `<g transform="translate(100,0) scale(-1,1)">${inner}</g>`;
 
   const ART = {
+    /* ---- limited event frames ---- */
+    snowfall() {
+      const r = rnd(33); let s = ring(54, '#e8f6ff', 5, 'opacity=".85"') + ring(54, '#9fd8ff', 1.2) + `<path d="M22,6 Q36,-34 78,-28 Q68,-6 76,6Z" fill="#e53935"/><ellipse cx="50" cy="4" rx="31" ry="7" fill="#fff"/><circle cx="80" cy="-28" r="7" fill="#fff"/>`;
+      s += around(14, (a, i) => { const [x, y] = pt(a + r(), 58 + r() * 10), d = f(2.5 + r() * 2); return `<circle cx="${x}" cy="${y}" r="${f(1.2 + r() * 1.6)}" fill="#fff"><animate attributeName="cy" values="${y};${f(y + 9)}" dur="${d}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="${d}s" repeatCount="indefinite"/></circle>`; });
+      return s;
+    },
+    pumpkin() {
+      let s = ring(54, '#2a1200', 9) + ring(54, '#ff7a1a', 2.4) + ring(49.5, '#ffb066', .8, 'opacity=".7"');
+      s += spin(60, around(8, (a, i) => { const [x, y] = pt(a, 62); return `<text x="${x}" y="${y}" font-size="11" text-anchor="middle" dominant-baseline="middle" transform="rotate(${f(a * 180 / Math.PI + 90)} ${x} ${y})">${i % 2 ? '🦇' : '🎃'}</text>`; }));
+      return s;
+    },
+    cupid() {
+      let s = ring(54, '#ffd0e0', 5, 'opacity=".6"') + ring(54, '#ff4d7e', 2);
+      s += around(7, (a, i) => { const [x, y] = pt(a + .2, 62); return `<text x="${x}" y="${y}" font-size="10" text-anchor="middle" dominant-baseline="middle">${i % 2 ? '💘' : '💖'}<animate attributeName="opacity" values="1;.4;1" dur="${f(1.4 + i * .2)}s" repeatCount="indefinite"/></text>`; });
+      s += `<g fill="#fff" stroke="#ff9ec0" stroke-width="1"><path d="M-14,50 Q-4,30 12,40 Q2,44 0,56 Q-8,50 -14,50Z"/>${mirror('<path d="M-14,50 Q-4,30 12,40 Q2,44 0,56 Q-8,50 -14,50Z"/>')}</g>`;
+      return s;
+    },
     /* ================= v2.1 frames ================= */
     aurora() {
       let s = `<defs>${grad('au1', [[0, '#4dffb4'], [.5, '#5aa7ff'], [1, '#c46bff']], 0, 0, 1, 1)}${glow('au2', 2)}</defs>`;
@@ -270,12 +287,14 @@ window.Frames = (() => {
     ['fire', 'Inferno', 200], ['ocean', 'Ocean waves', 220], ['sakura', 'Sakura branch', 240], ['galaxy', 'Spiral galaxy', 260], ['lightning', 'Thunder storm', 300], ['glitch', 'Glitch', 320],
     ['angel', 'Angel wings', 350], ['demon', 'Demon horns', 350], ['rainbow', 'Rainbow', 400], ['royal', 'Royal crown', 500],
     ['bubbles', 'Soap bubbles', 180], ['candy', 'Candy cane', 200], ['kitty', 'Kitty ears', 210], ['hearts', 'Ring of hearts', 230], ['matrix', 'Digital rain', 240], ['toxic', 'Toxic slime', 270], ['aurora', 'Aurora ribbons', 280], ['gears', 'Clockwork gears', 290], ['crystal', 'Amethyst shards', 310], ['lava', 'Molten lava', 330], ['sunburst', 'Sunburst', 360], ['halo', 'Golden halo', 380], ['dragon', 'Dragon scales', 420], ['rune', 'Rune circle', 450], ['void', 'Event horizon', 480],
+    ['snowfall', 'Winter Festival (limited)', 150], ['pumpkin', 'Spooky Season (limited)', 150], ['cupid', 'Love Week (limited)', 150],
     ['nixe', 'MyBadNixe (exclusive)', -1]
   ];
   const cache = {};
   return {
     list: [{ id: 'none', name: 'No frame', cost: 0 }, ...META.map(([id, name, cost]) => ({ id, name, cost }))],
     ids: ['none', ...META.map(m => m[0])],
+    event: { snowfall: 'winter', pumpkin: 'halloween', cupid: 'valentine' },
     svg(id) { if (!ART[id]) return ''; return cache[id] || (cache[id] = `<svg class="fr fr-${id}" viewBox="-20 -20 140 140" aria-hidden="true">${ART[id]()}</svg>`); }
   };
 })();

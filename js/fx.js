@@ -3,9 +3,11 @@ window.FX = (() => {
   let ctx, mute = false; try { mute = localStorage.getItem('qb_mute') === '1'; } catch (e) {}
   let calm = false, vol = 1, musicOn = true;
   const ac = () => { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+  const PACKS = { classic: [null, 1], soft: ['sine', 1], arcade: ['square', 1.25], chill: ['triangle', .8], zap: ['sawtooth', 1.5] };
+  let pack = PACKS.classic;
   function tone(f, t0, d, type = 'sine', v = .12, f2) {
-    const c = ac(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
-    o.type = type; o.frequency.setValueAtTime(f, t);
+    const c = ac(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0; f *= pack[1]; if (f2) f2 *= pack[1];
+    o.type = pack[0] || type; o.frequency.setValueAtTime(f, t);
     if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
     g.gain.setValueAtTime(Math.max(v * vol, .0001), t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
     o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .02);
@@ -168,7 +170,7 @@ window.FX = (() => {
   })(performance.now());
   return {
     setVol(v) { vol = v; }, setCalm(c) { calm = !!c; }, setMusic(b) { musicOn = b; if (!b) FX.music(false); },
-    setTrail(b) { trailOn = !!b; }, setTrailColor(c) { trailCol = c || ''; },
+    setTrail(b) { trailOn = !!b; }, setPack(n) { pack = PACKS[n] || PACKS.classic; }, PACKS: Object.keys(PACKS), setTrailColor(c) { trailCol = c || ''; },
     floatText(text, x, y, color) { if (calm) return; const e = document.createElement('span'); e.className = 'ft'; e.textContent = text; e.style.cssText = `left:${x}px;top:${y}px;color:${color || '#ffd166'}`; document.body.append(e); setTimeout(() => e.remove(), 1000); },
     banner(title, sub) { const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = `<b>${title}</b><small>${sub || ''}</small>`; document.body.append(b); setTimeout(() => b.remove(), 2100); },
     haptic(ms) { if (!calm && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } },

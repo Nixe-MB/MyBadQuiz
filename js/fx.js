@@ -118,11 +118,11 @@ window.FX = (() => {
     t.classList.remove('rip'); void t.offsetWidth; t.classList.add('rip'); setTimeout(() => t.classList.remove('rip'), 650);
   }, { passive: true });
   /* cursor sparkle trail */
-  let trailOn = true, lastTr = 0;
+  let trailOn = true, lastTr = 0, trailCol = '';
   document.addEventListener('pointermove', e => {
     if (!trailOn || calm || e.pointerType === 'touch' || document.hidden) return;
     const n = performance.now(); if (n - lastTr < 40) return; lastTr = n;
-    P.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - .5) * .8, vy: (Math.random() - .5) * .8 - .2, r: 2 + Math.random() * 2.5, c: Math.random() < .5 ? acc : '#ffffff', life: 1, rot: 0, vr: 0, g: .01, d: .035 });
+    P.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - .5) * .8, vy: (Math.random() - .5) * .8 - .2, r: 2 + Math.random() * 2.5, c: trailCol === 'rainbow' ? `hsl(${(n / 6) % 360},95%,65%)` : trailCol ? (Math.random() < .6 ? trailCol : '#ffffff') : (Math.random() < .5 ? acc : '#ffffff'), life: 1, rot: 0, vr: 0, g: .01, d: .035 });
     if (P.length > 240) P.shift(); run();
   }, { passive: true });
   /* generic click sound + mute button */
@@ -168,7 +168,7 @@ window.FX = (() => {
   })(performance.now());
   return {
     setVol(v) { vol = v; }, setCalm(c) { calm = !!c; }, setMusic(b) { musicOn = b; if (!b) FX.music(false); },
-    setTrail(b) { trailOn = !!b; },
+    setTrail(b) { trailOn = !!b; }, setTrailColor(c) { trailCol = c || ''; },
     floatText(text, x, y, color) { if (calm) return; const e = document.createElement('span'); e.className = 'ft'; e.textContent = text; e.style.cssText = `left:${x}px;top:${y}px;color:${color || '#ffd166'}`; document.body.append(e); setTimeout(() => e.remove(), 1000); },
     banner(title, sub) { const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = `<b>${title}</b><small>${sub || ''}</small>`; document.body.append(b); setTimeout(() => b.remove(), 2100); },
     haptic(ms) { if (!calm && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } },

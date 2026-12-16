@@ -1,7 +1,7 @@
 /* MyBadQuiz – profile: avatar (emoji or your own photo), coins, daily quests, shop (ship skins + avatar frames), boss trophies. */
 (() => {
 const { $, esc, store, toast, modal, close, FX, app, lvl, prog } = QB;
-const EMO = ['🦊', '🐼', '🐸', '🐙', '🦄', '🐯', '🐵', '🐶', '🐱', '🦁', '🐨', '🐰', '🐻', '🦉', '🐧', '🦖', '🐲', '🤖', '👾', '👽', '🥷', '🧙', '🦸', '🎃', '🔥', '⚡', '🌟', '💎', '🚀', '🎮', '🧠', '🎧'];
+const EMO = ['🦊', '🐺', '🦝', '🦥', '🦦', '🐳', '🦈', '🐢', '🦋', '🐝', '🍄', '🌵', '🍕', '🍩', '☕', '⚽', '🏀', '🎸', '🎲', '🧩', '📚', '💻', '🛰️', '🧬', '🔭', '⚙️', '🛠️', '🔋', '🐼', '🐸', '🐙', '🦄', '🐯', '🐵', '🐶', '🐱', '🦁', '🐨', '🐰', '🐻', '🦉', '🐧', '🦖', '🐲', '🤖', '👾', '👽', '🥷', '🧙', '🦸', '🎃', '🔥', '⚡', '🌟', '💎', '🚀', '🎮', '🧠', '🎧'];
 const SHIPS = [
   { id: 'classic', name: 'Classic', color: null, shape: 'delta', cost: 0 },
   { id: 'dart', name: 'Neon Dart', color: '#ff5fd2', shape: 'dart', cost: 80 },
@@ -20,6 +20,7 @@ const TITLES = [
   { id: 'bug', name: '🐛 Bug Hunter', cost: 120 }, { id: 'circuit', name: '⚡ Circuit Breaker', cost: 180 }, { id: 'slayer', name: '⚔️ Exam Slayer', cost: 260 },
   { id: 'sage', name: '📜 Handout Sage', cost: 340 }, { id: 'legend', name: '👑 Living Legend', cost: 700 }
 ];
+const TRAILS = [{ id: 'default', name: 'Theme color', col: '', cost: 0 }, { id: 'gold', name: 'Gold dust', col: '#ffd166', cost: 60 }, { id: 'pink', name: 'Bubblegum', col: '#ff7ad9', cost: 60 }, { id: 'ice', name: 'Frost', col: '#7fe0ff', cost: 80 }, { id: 'lime', name: 'Toxic lime', col: '#9dff2e', cost: 80 }, { id: 'fire', name: 'Embers', col: '#ff7a3d', cost: 100 }, { id: 'rainbow', name: 'Rainbow', col: 'rainbow', cost: 160 }];
 const BOOSTS = [
   { id: 'xp2', name: '⚡ Double XP · 30 min', info: 'All XP you earn counts twice. Buying again adds 30 more minutes.', cost: 120 },
   { id: 'freeze', name: '🧊 Streak Freeze', info: 'Automatically saves your day streak if you miss exactly one day.', cost: 180 },
@@ -28,14 +29,18 @@ const BOOSTS = [
 const FRAMES = Frames.list.filter(f => f.cost >= 0);
 const QUESTS = [
   { id: 'answer20', t: 'Answer 20 questions', ev: 'answer', n: 20, xp: 30, c: 15 }, { id: 'correct15', t: 'Get 15 correct answers', ev: 'correct', n: 15, xp: 35, c: 15 },
+  { id: 'answer40', t: 'Answer 40 questions', ev: 'answer', n: 40, xp: 50, c: 25 }, { id: 'correct30', t: 'Get 30 correct answers', ev: 'correct', n: 30, xp: 55, c: 25 }, { id: 'streak10', t: 'Reach a 10-answer streak', ev: 'streak', max: true, n: 10, xp: 70, c: 35 },
+  { id: 'game3', t: 'Play 3 mini-games', ev: 'game', n: 3, xp: 35, c: 18 }, { id: 'focus1', t: 'Finish a Focus session', ev: 'focus', n: 1, xp: 40, c: 20 }, { id: 'note1', t: 'Write a study note', ev: 'note', n: 1, xp: 20, c: 10 }, { id: 'tool1', t: 'Use a Toolbox calculator', ev: 'tool', n: 1, xp: 20, c: 10 },
   { id: 'streak5', t: 'Reach a 5-answer streak', ev: 'streak', max: true, n: 5, xp: 40, c: 20 }, { id: 'quiz', t: 'Finish a quiz', ev: 'quiz', n: 1, xp: 25, c: 12 },
   { id: 'quiz80', t: 'Score 80%+ on a quiz of 10+ questions', ev: 'quiz80', n: 1, xp: 50, c: 25 }, { id: 'bossWin', t: 'Defeat a boss', ev: 'bossWin', n: 1, xp: 60, c: 30 },
   { id: 'race', t: 'Finish an online race', ev: 'race', n: 1, xp: 50, c: 25 }, { id: 'cards', t: 'Review 15 flashcards', ev: 'card', n: 15, xp: 30, c: 15 }
 ];
 const getSet = () => store.get('qb_set', {});
 const putSet = o => store.set('qb_set', { ...getSet(), ...o });
-const eq = () => ({ ship: 'classic', frame: 'none', title: 'none', ...store.get('qb_eq', {}) });
-const own = () => { if (QB.nixe()) return { ship: SHIPS.map(x => x.id), frame: Frames.ids, title: TITLES.map(x => x.id) }; const o = store.get('qb_own', {}); return { ship: ['classic', ...(o.ship || [])], frame: ['none', ...(o.frame || [])], title: ['none', ...(o.title || [])] }; };
+const eq = () => ({ ship: 'classic', frame: 'none', title: 'none', trail: 'default', ...store.get('qb_eq', {}) });
+const own = () => { if (QB.nixe()) return { ship: SHIPS.map(x => x.id), frame: Frames.ids, title: TITLES.map(x => x.id), trail: TRAILS.map(x => x.id) }; const o = store.get('qb_own', {}); return { ship: ['classic', ...(o.ship || [])], frame: ['none', ...(o.frame || [])], title: ['none', ...(o.title || [])], trail: ['default', ...(o.trail || [])] }; };
+const applyTrail = () => { const t = TRAILS.find(x => x.id === eq().trail); if (window.FX && FX.setTrailColor) FX.setTrailColor(t && own().trail.includes(t.id) ? t.col : ''); };
+setTimeout(applyTrail, 0);
 const inv = () => ({ freeze: 0, ...store.get('qb_inv', {}) });
 QB.xpMult = () => Date.now() < store.get('qb_xpb', 0) ? 2 : 1;
 QB.useFreeze = () => { const v = inv(); if (v.freeze > 0) { v.freeze--; store.set('qb_inv', v); setTimeout(() => toast('🧊 Streak Freeze saved your day streak!'), 400); return true; } return false; };
@@ -46,6 +51,7 @@ const today = () => QB.dkey();
 /* ---------- avatar ---------- */
 QB.me = () => { const a = getSet().avatar || { k: 'e', v: '🦊' }; let f = eq().frame; if (f === 'nixe' && !QB.nixe()) f = 'none'; return { ...a, f }; };
 QB.nixe = () => QB.myName() === 'MyBadNixe';
+QB.myBio = () => (getSet().bio || '').trim().slice(0, 60);
 QB.myName = () => (getSet().name || '').trim() || 'Player';
 QB.cleanAvatar = a => {
   if (!a || typeof a !== 'object') return { k: 'e', v: '🙂' };
@@ -76,15 +82,16 @@ function openProfile() {
     const a = getSet().avatar || { k: 'e', v: '🦊' }, o = own(), e = eq();
     modal.hidden = false;
     modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h2>Your profile</h2><p class="sub">Shown in races, boss raids and on your score card.</p>
-    <div class="me" style="margin-bottom:12px">${QB.avatar(QB.me(), 64)}<div><input class="search" id="pn" style="margin:0;width:190px" maxlength="14" placeholder="Display name" value="${esc(getSet().name || '')}"></div></div>
+    <div class="me" style="margin-bottom:12px">${QB.avatar(QB.me(), 64)}<div><input class="search" id="pn" style="margin:0 0 6px;width:220px" maxlength="14" placeholder="Display name" value="${esc(getSet().name || '')}"><input class="search" id="pbio" style="margin:0;width:220px" maxlength="60" placeholder="Short bio / status (shown in Ranks)" value="${esc(getSet().bio || '')}"></div></div>
     <label class="sub" style="display:block;margin-bottom:6px">Pick an avatar</label>
     <div class="avgrid">${EMO.map(m => `<button class="avb ${a.k === 'e' && a.v === m ? 'on' : ''}" data-e="${m}">${m}</button>`).join('')}</div>
     <div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn ghost" id="up">📷 Upload your own photo</button>${a.k === 'i' ? '<button class="btn ghost" id="rm">Remove photo</button>' : ''}<input type="file" id="uf" accept="image/*" hidden></div>
-    <p class="sub" style="font-size:.8rem">Photos are cropped to a small square and stay on your device (they are only sent to people in a room you join).</p>
+    <p class="sub" style="font-size:.8rem">Photos are cropped to a small square and stay on your device. They are only shared with people in a room you join, and they appear on your Ranks profile only if you turn on "Share my stats".</p>
     <div class="row" style="display:block"><label>Avatar frame<small>Buy more in the Shop</small></label><div class="fgrid">${FRAMES.concat(QB.nixe() ? [Frames.list.find(f => f.id === 'nixe')] : []).filter(f => o.frame.includes(f.id)).map(f => `<button class="fbtn ${e.frame === f.id ? 'on' : ''}" data-f="${f.id}" title="${f.name}">${QB.avatar({ ...QB.me(), f: f.id }, 42)}<small>${f.name}</small></button>`).join('')}</div></div>
     <div class="acts"><button class="btn" id="ok">Done</button></div></div>`;
     modal.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { putSet({ avatar: { k: 'e', v: b.dataset.e } }); FX.sfx('equip'); paintPf(); paint(); });
     modal.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { store.set('qb_eq', { ...eq(), frame: b.dataset.f }); FX.sfx('equip'); paintPf(); paint(); });
+    $('#pbio').onchange = ev => { putSet({ bio: ev.target.value.trim().slice(0, 60) }); };
     $('#pn').onchange = ev => { putSet({ name: ev.target.value.trim().slice(0, 14) }); };
     $('#up').onclick = () => $('#uf').click();
     $('#uf').onchange = ev => { const f = ev.target.files[0]; if (f) fromFile(f, d => { putSet({ avatar: { k: 'i', v: d } }); FX.sfx('equip'); paintPf(); paint(); }); };
@@ -98,7 +105,7 @@ document.addEventListener('click', e => { if (e.target.closest('#pf') || e.targe
 /* ---------- coins + quests (daily + weekly) ---------- */
 const WEEKLY = [
   { id: 'w_answer150', t: 'Answer 150 questions this week', ev: 'answer', n: 150, xp: 150, c: 80 }, { id: 'w_boss3', t: 'Defeat 3 bosses this week', ev: 'bossWin', n: 3, xp: 200, c: 120 },
-  { id: 'w_quiz5', t: 'Finish 5 quizzes this week', ev: 'quiz', n: 5, xp: 120, c: 70 }, { id: 'w_race2', t: 'Finish 2 online games this week', ev: 'race', n: 2, xp: 160, c: 100 }, { id: 'w_cards40', t: 'Review 40 flashcards this week', ev: 'card', n: 40, xp: 100, c: 60 }
+  { id: 'w_quiz5', t: 'Finish 5 quizzes this week', ev: 'quiz', n: 5, xp: 120, c: 70 }, { id: 'w_race2', t: 'Finish 2 online games this week', ev: 'race', n: 2, xp: 160, c: 100 }, { id: 'w_game10', t: 'Play 10 mini-games this week', ev: 'game', n: 10, xp: 120, c: 70 }, { id: 'w_focus3', t: 'Finish 3 Focus sessions this week', ev: 'focus', n: 3, xp: 130, c: 75 }, { id: 'w_cards40', t: 'Review 40 flashcards this week', ev: 'card', n: 40, xp: 100, c: 60 }
 ];
 const weekKey = () => { const d = new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + '-W' + Math.ceil(((t - y0) / 864e5 + 1) / 7); };
 const seeded = key => { let seed = [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 11); return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; };
@@ -134,7 +141,7 @@ const questBlock = (kind, title, sub) => {
 };
 QB.questsHtml = () => `<div class="two">${questBlock('d', 'Daily quests', 'Fresh every day. Claim rewards for XP and coins.')}${questBlock('w', 'Weekly quests', 'Bigger goals, bigger rewards. Resets every Monday.')}</div>`;
 QB.bindQuests = () => {
-  const sb = $('#shopb'); if (sb) sb.onclick = openShop;
+  const sb = $('#shopb'); if (sb) sb.onclick = () => openShop();
   app.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => {
     const [k, id] = b.dataset.claim.split(':'), s = qstate(k), q = (k === 'w' ? WEEKLY : QUESTS).find(x => x.id === id); if (!q || s.claimed[id] || (s.prog[id] || 0) < q.n) return;
     s.claimed[id] = 1; store.set(k === 'w' ? 'qb_wq' : 'qb_quest', s); QB.addXP(q.xp); QB.addCoins(q.c); FX.sfx('claim'); FX.confetti(); toast(`+${q.xp} XP, +${q.c} coins`); QB.go('arena');
@@ -150,25 +157,26 @@ QB.earnHtml = () => `<h3 style="margin:14px 0 6px">Ways to earn coins</h3><ul cl
 
 /* ---------- shop ---------- */
 QB.skin = () => SHIPS.find(s => s.id === eq().ship) || SHIPS[0];
-function openShop() {
+function openShop(page) {
   const paint = () => {
     const o = own(), e = eq();
-    const row = (kind, it, label) => { const has = o[kind].includes(it.id), on = e[kind] === it.id; return `<div class="qrow">${kind === 'frame' ? QB.avatar({ ...QB.me(), f: it.id }, 40) : ''}<div class="grow"><b>${it.name}</b><small>${has ? (QB.nixe() ? 'Unlocked ✨' : 'Owned') : it.cost + ' 🪙'}</small></div><button class="btn ${on ? 'ghost' : ''}" data-b="${kind}:${it.id}">${on ? 'Equipped' : has ? 'Equip' : 'Buy'}</button></div>`; };
+    const row = (kind, it, label) => { const has = o[kind].includes(it.id), on = e[kind] === it.id; return `<div class="qrow">${kind === 'frame' ? QB.avatar({ ...QB.me(), f: it.id }, 40) : ''}${kind === 'trail' ? `<i class="swc" style="background:${it.col === 'rainbow' ? 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)' : it.col || 'var(--c)'}"></i>` : ''}<div class="grow"><b>${it.name}</b><small>${has ? (QB.nixe() ? 'Unlocked ✨' : 'Owned') : it.cost + ' 🪙'}</small></div><button class="btn ${on ? 'ghost' : ''}" data-b="${kind}:${it.id}">${on ? 'Equipped' : has ? 'Equip' : 'Buy'}</button></div>`; };
     const v = inv(), boostLeft = Math.max(0, Math.ceil((store.get('qb_xpb', 0) - Date.now()) / 60000));
     const brow = b => `<div class="qrow"><div class="grow"><b>${b.name}</b><small>${b.info}${b.id === 'freeze' ? ' You have ' + v.freeze + '.' : ''}${b.id === 'xp2' && boostLeft ? ' <i class="live">Active: ' + boostLeft + ' min left</i>' : ''}</small></div><button class="btn" data-x="${b.id}">${QB.nixe() ? 'Free' : b.cost + ' 🪙'}</button></div>`;
-    modal.hidden = false;
-    modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h2>🛍️ Shop</h2><p class="sub">You have 🪙 <b>${QB.nixe() ? '∞ (MyBadNixe mode)' : coins()}</b>. Earn coins by answering, finishing quizzes, claiming quests and beating bosses.</p>
+    const host = page ? app : modal; if (!page) modal.hidden = false;
+    host.innerHTML = `${page ? '<div class="shoppg">' : ''}<div class="sheet" role="dialog" aria-modal="true"><h2>🛍️ Shop</h2><p class="sub">You have 🪙 <b>${QB.nixe() ? '∞ (MyBadNixe mode)' : coins()}</b>. Earn coins by answering, finishing quizzes, claiming quests and beating bosses.</p>
     <h3 style="margin:10px 0 4px">Ship skins (Boss Arena)</h3>${SHIPS.map(s => row('ship', s)).join('')}
     <h3 style="margin:14px 0 4px">⚡ Boosters</h3>${BOOSTS.map(brow).join('')}
+    <h3 style="margin:14px 0 4px">✨ Cursor trails</h3>${TRAILS.map(t => row('trail', t)).join('')}
     <h3 style="margin:14px 0 4px">Profile titles</h3>${TITLES.map(t => row('title', t)).join('')}
     <h3 style="margin:14px 0 4px">Avatar frames</h3>${FRAMES.map(f => row('frame', f)).join('')}${QB.nixe() ? row('frame', Frames.list.find(f => f.id === 'nixe')) : ''}
-    ${QB.earnHtml()}<div class="acts"><button class="btn" id="ok">Done</button></div></div>`;
-    modal.querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
-      const [kind, id] = b.dataset.b.split(':'), list = kind === 'ship' ? SHIPS : kind === 'title' ? TITLES : Frames.list, it = list.find(x => x.id === id), o2 = own();
-      if (!o2[kind].includes(id)) { if (coins() < it.cost) { toast('Not enough coins yet.'); FX.sfx('bad'); return; } store.set('qb_coins', coins() - it.cost); const raw = store.get('qb_own', {}); raw[kind] = [...(raw[kind] || []), id]; store.set('qb_own', raw); FX.sfx('coin'); QB.award('shopper'); if ((raw.ship || []).length + (raw.frame || []).length + (raw.title || []).length >= 6) QB.award('hoarder'); }
-      store.set('qb_eq', { ...eq(), [kind]: id }); FX.sfx('equip'); paintPf(); paint();
+    ${QB.earnHtml()}<div class="acts"><button class="btn" id="ok">Done</button></div></div>${page ? '</div>' : ''}`;
+    host.querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
+      const [kind, id] = b.dataset.b.split(':'), list = kind === 'ship' ? SHIPS : kind === 'title' ? TITLES : kind === 'trail' ? TRAILS : Frames.list, it = list.find(x => x.id === id), o2 = own();
+      if (!o2[kind].includes(id)) { if (coins() < it.cost) { toast('Not enough coins yet.'); FX.sfx('bad'); return; } store.set('qb_coins', coins() - it.cost); const raw = store.get('qb_own', {}); raw[kind] = [...(raw[kind] || []), id]; store.set('qb_own', raw); FX.sfx('coin'); QB.award('shopper'); if ((raw.ship || []).length + (raw.frame || []).length + (raw.title || []).length + (raw.trail || []).length >= 6) QB.award('hoarder'); if ((raw.frame || []).length >= 5) QB.award('fashion'); }
+      store.set('qb_eq', { ...eq(), [kind]: id }); applyTrail(); FX.sfx('equip'); paintPf(); paint();
     });
-    modal.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
+    host.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
       const bo = BOOSTS.find(x => x.id === b.dataset.x), free = QB.nixe();
       if (!free && coins() < bo.cost) { toast('Not enough coins yet.'); FX.sfx('bad'); return; }
       if (!free) store.set('qb_coins', coins() - bo.cost); FX.sfx('coin');
@@ -177,7 +185,7 @@ function openShop() {
       else { const r = Math.random(), n = r < .6 ? 30 + (Math.random() * 51 | 0) : r < .9 ? 81 + (Math.random() * 70 | 0) : r < .99 ? 151 + (Math.random() * 100 | 0) : 400; store.set('qb_coins', coins() + n); toast('🎁 Lucky Chest: +' + n + ' coins' + (n === 400 ? ' JACKPOT!' : '')); FX.confetti(); QB.award('chest'); }
       paintPf(); paint();
     });
-    $('#ok').onclick = () => { close(); if ($('#coinv')) $('#coinv').textContent = coins(); };
+    $('#ok').onclick = () => { close(); if (page) QB.go('subjects'); if ($('#coinv')) $('#coinv').textContent = coins(); };
   };
   paint();
 }

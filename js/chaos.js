@@ -34,15 +34,21 @@ window.Chaos = (() => {
   /* ---------- ads ---------- */
   function ad() {
     if (ads >= 3) return; const [t, b, e, bg] = rand(ADS), el = document.createElement('div'); ads++;
-    el.className = 'ad'; el.style.cssText = `left:${6 + Math.random() * 58}%;top:${14 + Math.random() * 52}%;background:linear-gradient(135deg,${bg});--r:${(Math.random() * 6 - 3).toFixed(1)}deg`;
+    el.className = 'ad'; el.style.cssText = `left:0;top:0;background:linear-gradient(135deg,${bg});--r:${(Math.random() * 6 - 3).toFixed(1)}deg`;
     const decoy = Math.random() < .4;
     el.innerHTML = `<div class="adh"><small>AD</small><button class="adx" aria-label="Close ad">✕</button></div><div class="adb"><span class="ade">${e}</span><b>${esc(t)}</b><p>${esc(b)}</p><button class="adc">CLAIM NOW</button>${decoy ? '<button class="adf" aria-label="Close">✕</button>' : ''}</div>`;
     const kill = () => { if (el.isConnected) { el.remove(); ads = Math.max(0, ads - 1); sfx('pop'); } };
     el.querySelector('.adx').onclick = kill;
     el.querySelector('.adc').onclick = () => { say('You clicked the ad! 🎉 Here is another one.'); sfx('ad'); setTimeout(ad, 250); };
     const f = el.querySelector('.adf'); if (f) f.onclick = () => { say('That X was FAKE 😈'); sfx('ad'); setTimeout(ad, 150); };
-    document.body.append(el); sfx('ad');
+    document.body.append(el);
+    /* keep the WHOLE ad (and its close button) on screen: pick a random spot that fits the real size */
+    const m = 14, vw = document.documentElement.clientWidth, vh = window.innerHeight, w = el.offsetWidth, h = el.offsetHeight;
+    el.style.left = Math.round(m + Math.random() * Math.max(0, vw - w - 2 * m)) + 'px'; el.style.top = Math.round(m + Math.random() * Math.max(0, vh - h - 2 * m)) + 'px';
+    sfx('ad');
   }
+  /* if the window is resized (or the phone rotated) pull every ad back inside the screen */
+  addEventListener('resize', () => document.querySelectorAll('.ad').forEach(el => { const m = 14, vw = document.documentElement.clientWidth, vh = window.innerHeight; el.style.left = Math.max(m, Math.min(parseFloat(el.style.left) || 0, vw - el.offsetWidth - m)) + 'px'; el.style.top = Math.max(m, Math.min(parseFloat(el.style.top) || 0, vh - el.offsetHeight - m)) + 'px'; }));
   const adStorm = n => { for (let i = 0; i < (n || 3); i++) setTimeout(ad, i * 350); };
   /* ---------- jumpscare (stretches over the whole screen) ---------- */
   let fallback = null;

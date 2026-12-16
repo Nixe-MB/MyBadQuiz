@@ -1,4 +1,4 @@
-# MyBadQuiz - Exam Reviewer v2.0
+# MyBadQuiz - Exam Reviewer v2.1
 A new collection of quizzes!
 
 This website is for educational purposes only.
@@ -66,13 +66,18 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **Offline/PWA:** all subjects are pre-cached, and a failed script request no longer returns the home page.
 - **Misc:** storage errors in the sound module no longer break start-up, apostrophes are escaped in HTML, safer leaderboard id, leaderboard tab race fixed, privacy text on the About page corrected, `<noscript>` message.
 
-## New v1.9
-- **Two new subjects:** **DDC Finals** (IT2006 handouts 06 and 07: noise, parity, LRC, checksum, CRC, ARQ, security attacks, cryptography; 105 questions) and **FMSS Finals** (IT2016 handout 06: switches, solenoids, relays, rheostat, SCR; 68 questions). All worked examples (parity, LRC, checksum, CRC, relay and SCR currents) were recomputed and checked.
-- **Exam planner (new feature):** set an exam date per subject. The home page shows a countdown with progress and a daily target (questions left to master / days left). The "Suggested next" button now points at your nearest exam.
-- **Subject filters:** All / Core / Finals / CAD & Design chips next to the search box, plus a FINALS badge on finals cards.
-- **Mobile:** the header is now one compact row plus the tab bar (it used to take three rows), the active tab scrolls into view, and notifications are smaller.
-- **Fixes:** hero coin count now updates with the header; Enter on the last answered question finishes a quiz (keyboard-only players were stuck); date inputs and cards have proper focus outlines.
-- **Leaderboard security:** see "Securing the Firebase leaderboard" below.
+## New v2.1
+
+- **Pop-up ad fix:** ads are placed using their real size, so the whole ad (and its close button) always stays on screen, even on small phones or after rotating. The X button is also bigger.
+- **Ranks profiles:** tap any player on the leaderboard to open their profile: uploaded picture, frame, title, bio, tier, level, XP, boss wins, badges, streak, accuracy and a side-by-side comparison with you. You can preview your own public profile. New boards: Badges, Streak, Answered. Set a short bio in Profile.
+- **Database rules (important):** profile pictures are stored in a new `pic` node and new stats in `lb`. Re-publish `database.rules.no-auth.json` (or `database.rules.json` if you use anonymous sign-in) in Firebase → Realtime Database → Rules, otherwise pictures and the new stats will not upload. Pictures are only uploaded when "Share my stats" is on, and people who enabled "Block pictures from others" never load them.
+- **15 new avatar frames (33 total):** Soap bubbles, Candy cane, Kitty ears, Ring of hearts, Digital rain, Toxic slime, Aurora ribbons, Clockwork gears, Amethyst shards, Molten lava, Sunburst, Golden halo, Dragon scales, Rune circle, Event horizon.
+- **6 new tabs:** Games (True/False Blitz, Memory Match, Daily Spin), Quests (daily, weekly and long-term milestones), Shop (full page), Tools (number bases, truth table, IP subnet, Ohm's law, resistor colors, transfer time, parity and checksum, interest), Notes (private study notes with search, pin and export).
+- **7 new bosses (23 total):** Arch Wizard, Tidal Serpent, Crystal Core, Circuit Spider, Night Bat, The Dean (40 HP, five mechanics) with five new hand-drawn designs, plus a new Rush mechanic (shorter timers). New subject cards get a boss design automatically.
+- **New boss power-ups:** Shield (blocks one mistake), Heal, Slow-mo, Lucky shot and Double score, with keys S / H / Z / L / M.
+- **New online power-ups:** Peek, Bonus, and the sabotages Fog and Mirror (blocked by Shield and by Safe mode).
+- **Shop:** 7 cursor trail colors (including Rainbow), more emoji avatars. **Badges:** 57 total (new: Hunter, Boss collector, Gamer, Blitz master, Sharp memory, Spin to win, Scribe, Toolsmith, Fashionista). **Palettes:** 6 new (Ocean, Sunset, Rose, Mono, Gold, Mint). **Quests:** 7 new daily and 2 new weekly quests.
+- **Extras:** quick-action buttons on the home page, Alt+1…9 jumps between tabs, new command-palette entries, the nav bar now scrolls so every tab fits.
 
 ## New v2.0
 
@@ -85,6 +90,13 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **Focus timer:** the floating Focus 25 button runs a 25-minute study sprint and pays XP + coins.
 - **Fixes:** Mega Mix no longer mixes other semesters, header tabs no longer get cut off, service-worker cache updated (v2.0).
 
+## New v1.9
+- **Two new subjects:** **DDC Finals** (IT2006 handouts 06 and 07: noise, parity, LRC, checksum, CRC, ARQ, security attacks, cryptography; 105 questions) and **FMSS Finals** (IT2016 handout 06: switches, solenoids, relays, rheostat, SCR; 68 questions). All worked examples (parity, LRC, checksum, CRC, relay and SCR currents) were recomputed and checked.
+- **Exam planner (new feature):** set an exam date per subject. The home page shows a countdown with progress and a daily target (questions left to master / days left). The "Suggested next" button now points at your nearest exam.
+- **Subject filters:** All / Core / Finals / CAD & Design chips next to the search box, plus a FINALS badge on finals cards.
+- **Mobile:** the header is now one compact row plus the tab bar (it used to take three rows), the active tab scrolls into view, and notifications are smaller.
+- **Fixes:** hero coin count now updates with the header; Enter on the last answered question finishes a quiz (keyboard-only players were stuck); date inputs and cards have proper focus outlines.
+- **Leaderboard security:** see "Securing the Firebase leaderboard" below.
 
 ## Securing the Firebase leaderboard
 `config.js` is public by design, so the **database rules** are what protect the data. In the Firebase console go to **Realtime Database -> Rules**, paste one of these files and press **Publish**:

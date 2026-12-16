@@ -1,6 +1,6 @@
 /* MyBadQuiz – BossArt: procedurally drawn, animated 2D bosses (no images, no emoji).
    BossArt.draw(ctx, type, o)  o = { x, y, s, t, col, look:{x,y}, hit, rage, charge, dead }
-   Types: eye, kraken, golem, drake, robot, ghost, skull, hive.
+   Types: eye, kraken, golem, drake, robot, ghost, skull, hive, wizard, serpent, crystal, spider, bat.
    BossArt.mount(canvas, boss) animates one boss in a small canvas (used by the co-op raid banner). */
 window.BossArt = (() => {
   const TAU = Math.PI * 2, clamp = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
@@ -13,6 +13,58 @@ window.BossArt = (() => {
   const glowEye = (c, x, y, rx, ry, col) => { c.fillStyle = rad(c, x, y, 0, rx * 1.8, [[0, '#fff'], [.35, col], [1, rgba(col, 0)]]); c.beginPath(); c.ellipse(x, y, rx * 1.8, ry * 1.8, 0, 0, TAU); c.fill(); };
 
   const T = {
+    /* ===== v2.1 bosses ===== */
+    wizard(c, o) {
+      const { t, col } = o, bob = Math.sin(t * 2) * 4;
+      c.strokeStyle = rgba(col, .4); c.lineWidth = 3; for (let i = 0; i < 2; i++) { c.beginPath(); c.ellipse(0, 70, 118 - i * 24, 26 - i * 5, 0, 0, TAU); c.stroke(); }
+      c.fillStyle = lin(c, 0, -20, 0, 112, [[0, shade(col, .8)], [1, shade(col, .22)]]); c.beginPath(); c.moveTo(-34, -10); c.lineTo(34, -10); c.lineTo(80, 106 + bob); c.quadraticCurveTo(0, 124, -80, 106 - bob); c.closePath(); c.fill();
+      [-1, 1].forEach(s => { const y = 28 + Math.sin(t * 2.4 + s) * 7; c.fillStyle = shade(col, .5); c.beginPath(); c.ellipse(s * 58, y, 16, 27, s * .5, 0, TAU); c.fill(); c.fillStyle = '#f1d3b0'; c.beginPath(); c.arc(s * 70, y + 24, 9, 0, TAU); c.fill(); });
+      c.fillStyle = '#e9eef5'; c.beginPath(); c.moveTo(-20, -30); c.quadraticCurveTo(0, 90, 20, -30); c.closePath(); c.fill();
+      c.fillStyle = '#f1d3b0'; c.beginPath(); c.ellipse(0, -38, 22, 19, 0, 0, TAU); c.fill();
+      [-1, 1].forEach(s => glowEye(c, s * 9 + o.look.x * 3, -42, 4, 3, col));
+      c.fillStyle = lin(c, 0, -146, 0, -52, [[0, shade(col, .95)], [1, shade(col, .3)]]); c.beginPath(); c.moveTo(-46, -52); c.quadraticCurveTo(-20, -62, -8, -110); c.quadraticCurveTo(14, -150, 26, -128); c.quadraticCurveTo(10, -100, 46, -52); c.closePath(); c.fill();
+      c.fillStyle = shade(col, .35); c.beginPath(); c.ellipse(0, -52, 58, 10, 0, 0, TAU); c.fill();
+      c.strokeStyle = '#7a5a3a'; c.lineWidth = 7; c.beginPath(); c.moveTo(98, 112); c.lineTo(98, -30); c.stroke();
+      const oy = -46 + Math.sin(t * 3) * 4, or = 15 + o.charge * 9; c.fillStyle = rad(c, 98, oy, 1, or * 1.9, [[0, '#fff'], [.4, col], [1, rgba(col, 0)]]); c.beginPath(); c.arc(98, oy, or * 1.9, 0, TAU); c.fill();
+      for (let i = 0; i < 5; i++) { const a = t * .8 + i * 1.256; c.fillStyle = rgba(col, .85); c.font = 'bold 18px serif'; c.fillText('✦', Math.cos(a) * 112 - 7, -10 + Math.sin(a) * 42); }
+    },
+    serpent(c, o) {
+      const { t, col } = o, seg = i => ({ x: Math.sin(t * 1.6 + i * .55) * (26 + i * 2.6), y: -70 + i * 12, r: Math.max(9, 30 - i * 1.4) });
+      for (let i = 15; i >= 1; i--) { const p = seg(i); c.fillStyle = lin(c, p.x - p.r, p.y, p.x + p.r, p.y, [[0, shade(col, .3)], [.5, shade(col, i % 2 ? .95 : .72)], [1, shade(col, .3)]]); c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill(); }
+      const h = seg(0), hx = h.x, hy = h.y - 6;
+      for (let k = -1; k <= 1; k++) { c.fillStyle = shade(col, .5); c.beginPath(); c.moveTo(hx + k * 14 - 7, hy - 24); c.lineTo(hx + k * 18, hy - 54 + Math.abs(k) * 10); c.lineTo(hx + k * 14 + 7, hy - 24); c.fill(); }
+      c.fillStyle = lin(c, hx, hy - 36, hx, hy + 40, [[0, shade(col, 1)], [1, shade(col, .35)]]); c.beginPath(); c.ellipse(hx, hy, 40, 36, 0, 0, TAU); c.fill();
+      c.fillStyle = shade(col, .25); c.beginPath(); c.ellipse(hx, hy + 26, 28, 13, 0, 0, TAU); c.fill();
+      c.fillStyle = '#fff'; [-1, 1].forEach(s => { c.beginPath(); c.moveTo(hx + s * 16 - 4, hy + 22); c.lineTo(hx + s * 16, hy + 40 + o.charge * 8); c.lineTo(hx + s * 16 + 4, hy + 22); c.fill(); });
+      [-1, 1].forEach(s => glowEye(c, hx + s * 17 + o.look.x * 3, hy - 6, 6, 4, '#ffe14d'));
+      c.strokeStyle = '#ff3b5c'; c.lineWidth = 3; c.beginPath(); c.moveTo(hx, hy + 30); c.lineTo(hx + Math.sin(t * 14) * 5, hy + 54); c.lineTo(hx - 7 + Math.sin(t * 14) * 5, hy + 62); c.moveTo(hx + Math.sin(t * 14) * 5, hy + 54); c.lineTo(hx + 8 + Math.sin(t * 14) * 5, hy + 62); c.stroke();
+    },
+    crystal(c, o) {
+      const { t, col } = o, P = [[0, -126], [62, -52], [74, 26], [0, 112], [-74, 26], [-62, -52]];
+      for (let i = 0; i < 6; i++) { const a = t * .9 + i * 1.047, x = Math.cos(a) * 118, y = Math.sin(a) * 40 + 10; c.fillStyle = shade(col, .9); c.beginPath(); c.moveTo(x, y - 13); c.lineTo(x + 7, y); c.lineTo(x, y + 13); c.lineTo(x - 7, y); c.closePath(); c.fill(); }
+      const fac = (pts, k) => { c.fillStyle = shade(col, k); c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.5; c.stroke(); };
+      const C = [0, 0]; for (let i = 0; i < 6; i++) fac([P[i], P[(i + 1) % 6], C], [1.05, .8, .55, .35, .6, .95][i]);
+      const p = .6 + Math.sin(t * 3) * .25 + o.charge * .4; c.fillStyle = rad(c, 0, -4, 2, 48 * p + 16, [[0, '#fff'], [.4, shade(col, 1.2)], [1, rgba(col, 0)]]); c.beginPath(); c.arc(0, -4, 48 * p + 16, 0, TAU); c.fill();
+      c.fillStyle = '#10081c'; c.beginPath(); c.ellipse(o.look.x * 8, -4, 8, 22, 0, 0, TAU); c.fill();
+    },
+    spider(c, o) {
+      const { t, col } = o;
+      [-1, 1].forEach(s => { for (let k = 0; k < 4; k++) { const w = Math.sin(t * 3 + k * 1.3 + s) * 9, bx = s * 22, by = -12 + k * 15, mx = s * (74 + k * 7), my = -62 + k * 30 + w, tx = s * (122 + k * 3), ty = 18 + k * 30 - w; c.strokeStyle = shade(col, .45); c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx, by); c.lineTo(mx, my); c.lineTo(tx, ty); c.stroke(); c.strokeStyle = shade(col, .9); c.lineWidth = 3; c.beginPath(); c.moveTo(bx, by); c.lineTo(mx, my); c.lineTo(tx, ty); c.stroke(); } });
+      c.fillStyle = lin(c, 0, -10, 0, 100, [[0, shade(col, .7)], [1, shade(col, .2)]]); c.beginPath(); c.ellipse(0, 52, 56, 54, 0, 0, TAU); c.fill();
+      c.strokeStyle = rgba(col, .9); c.lineWidth = 2; c.beginPath(); c.moveTo(0, 8); c.lineTo(0, 100); c.moveTo(-34, 34); c.lineTo(-10, 34); c.lineTo(-10, 60); c.moveTo(34, 34); c.lineTo(10, 34); c.lineTo(10, 60); c.stroke();
+      [[0, 30], [-30, 34], [30, 34], [0, 78]].forEach(([x, y], i) => { c.fillStyle = Math.sin(t * 4 + i) > -.2 ? col : shade(col, .4); c.beginPath(); c.arc(x, y, 4, 0, TAU); c.fill(); });
+      c.fillStyle = lin(c, 0, -60, 0, 14, [[0, shade(col, 1)], [1, shade(col, .3)]]); c.beginPath(); c.ellipse(0, -22, 36, 32, 0, 0, TAU); c.fill();
+      [[-14, -32], [14, -32], [-22, -22], [22, -22], [-8, -38], [8, -38]].forEach(([x, y], i) => glowEye(c, x + o.look.x * 2, y, i < 2 ? 5 : 3, i < 2 ? 5 : 3, '#ff3b5c'));
+      c.fillStyle = '#fff'; [-1, 1].forEach(s => { c.beginPath(); c.moveTo(s * 10 - 3, -2); c.lineTo(s * 10, 14 + o.charge * 8); c.lineTo(s * 10 + 3, -2); c.fill(); });
+    },
+    bat(c, o) {
+      const { t, col } = o, fl = Math.sin(t * 3.2) * .38;
+      [-1, 1].forEach(s => { c.save(); c.translate(s * 22, -14); c.rotate(s * (-.25 + fl)); c.fillStyle = lin(c, 0, 0, s * 130, 0, [[0, shade(col, .55)], [1, shade(col, .2)]]); c.beginPath(); c.moveTo(0, 0); c.lineTo(s * 70, -78); c.lineTo(s * 128, -34); c.quadraticCurveTo(s * 108, -22, s * 118, 8); c.quadraticCurveTo(s * 88, -4, s * 86, 36); c.quadraticCurveTo(s * 60, 12, s * 44, 52); c.quadraticCurveTo(s * 24, 24, 0, 40); c.closePath(); c.fill(); c.strokeStyle = shade(col, .9); c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(s * 70, -78); c.moveTo(0, 0); c.lineTo(s * 118, 8); c.moveTo(0, 0); c.lineTo(s * 86, 36); c.stroke(); c.restore(); });
+      c.fillStyle = lin(c, 0, -30, 0, 80, [[0, shade(col, .8)], [1, shade(col, .25)]]); c.beginPath(); c.ellipse(0, 24, 34, 52, 0, 0, TAU); c.fill();
+      c.fillStyle = shade(col, .95); c.beginPath(); c.arc(0, -42, 28, 0, TAU); c.fill();
+      [-1, 1].forEach(s => { c.fillStyle = shade(col, .6); c.beginPath(); c.moveTo(s * 12, -62); c.lineTo(s * 30, -102); c.lineTo(s * 30, -50); c.closePath(); c.fill(); glowEye(c, s * 11 + o.look.x * 2, -44, 5, 4, '#ff3b5c'); });
+      c.fillStyle = '#fff'; [-1, 1].forEach(s => { c.beginPath(); c.moveTo(s * 8 - 3, -30); c.lineTo(s * 8, -16 + o.charge * 8); c.lineTo(s * 8 + 3, -30); c.fill(); });
+    },
     /* floating eyeball with tentacles */
     eye(c, o) {
       const { t, col } = o, lk = o.look || { x: 0, y: 1 };

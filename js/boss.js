@@ -16,12 +16,20 @@ const ROAM = [
   { id: 'glitch', name: 'Glitch Golem', icon: '🗿', art: 'golem', col: '#b08cff', mods: { glitch: 1 }, blurb: 'Pods swap lanes halfway down. Watch the letters.' },
   { id: 'drake', name: 'Inferno Drake', icon: '🐉', art: 'drake', col: '#ff6b3d', mods: { accel: 1 }, blurb: 'Pods speed up as they fall. Decide early.' },
   { id: 'wraith', name: 'Mist Wraith', icon: '🌫️', art: 'ghost', col: '#6fe3d4', mods: { fog: 1 }, blurb: 'Pods fade into fog mid-fall. Read fast, remember.' },
+  { id: 'arch', name: 'Arch Wizard', icon: '🧙', art: 'wizard', col: '#8f7dff', mods: { glitch: 1, fog: 1 }, blurb: 'Spells scramble the lanes and fog the pods.' },
+  { id: 'serpent', name: 'Tidal Serpent', icon: '🐍', art: 'serpent', col: '#35d0ff', mods: { wobble: 1, accel: 1 }, blurb: 'Pods sway AND speed up. Ride the wave.' },
+  { id: 'crystal', name: 'Crystal Core', icon: '💎', art: 'crystal', col: '#ff7ad9', mods: { glitch: 1, rush: 1 }, blurb: 'Shorter timers and lane swaps. Stay sharp.' },
+  { id: 'spider', name: 'Circuit Spider', icon: '🕷️', art: 'spider', col: '#3ddc97', mods: { accel: 1, fog: 1 }, blurb: 'Fast pods that vanish into the web.' },
+  { id: 'bat', name: 'Night Bat', icon: '🦇', art: 'bat', col: '#a06bff', mods: { wobble: 1, rush: 1 }, blurb: 'Wobbling pods and a short fuse.' },
+  { id: 'dean', name: 'The Dean', icon: '🎩', art: 'wizard', col: '#ffd166', mods: { wobble: 1, glitch: 1, accel: 1, fog: 1, rush: 1 }, hp: 40, blurb: 'Five mechanics. 40 health. The hardest boss in the arena.' },
   { id: 'final', name: 'The Final Exam', icon: '📝', art: 'skull', col: '#ff4d6d', mods: { wobble: 1, glitch: 1, accel: 1, fog: 1 }, hp: 30, blurb: 'Every mechanic at once. 30 health. Good luck.' }
 ];
 const SUB_MODS = { 'ddc-finals': { accel: 1, glitch: 1 }, 'fmss-finals': { fog: 1, wobble: 1 }, 'csa-finals': { accel: 1 }, 'lcd-finals': { glitch: 1, wobble: 1 }, cad: { wobble: 1 }, solidedge: { fog: 1 }, csa: {}, lcd: { glitch: 1 }, ddc: { accel: 1 }, fmss: { fog: 1 }, econ: { wobble: 1 }, fcs: { wobble: 1, glitch: 1 } };
-const TAG = { wobble: '〰 Wobble', glitch: '⚡ Glitch', accel: '🔥 Accelerate', fog: '🌫 Fog' };
+const TAG = { wobble: '〰 Wobble', glitch: '⚡ Glitch', accel: '🔥 Accelerate', fog: '🌫 Fog', rush: '⏩ Rush' };
+const ARTS = ['eye', 'kraken', 'golem', 'drake', 'robot', 'ghost', 'skull', 'hive', 'wizard', 'serpent', 'crystal', 'spider', 'bat'];
+const artFor = id => ARTS[[...String(id)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % ARTS.length];
 const SUB_ART = { 'ddc-finals': 'ghost', 'fmss-finals': 'eye', 'csa-finals': 'robot', 'lcd-finals': 'golem', cad: 'drake', solidedge: 'kraken', csa: 'robot', lcd: 'golem', ddc: 'ghost', fmss: 'eye', econ: 'kraken', fcs: 'skull' };
-const subBoss = s => ({ ...(s.boss || { name: 'Final Boss', icon: '👹' }), mods: (s.boss && s.boss.mods) || SUB_MODS[s.id] || {}, art: SUB_ART[s.id] || 'eye', col: s.color });
+const subBoss = s => ({ ...(s.boss || { name: 'Final Boss', icon: '👹' }), mods: (s.boss && s.boss.mods) || SUB_MODS[s.id] || {}, art: (s.boss && s.boss.art) || SUB_ART[s.id] || artFor(s.id), col: s.color });
 const bossList = () => [...SUBJ.map(s => ({ ...subBoss(s), id: 's-' + s.id, ids: [s.id], blurb: 'Guards ' + s.code + ' (' + s.title + ').', color: s.color })), ...ROAM.map(b => ({ ...b, ids: null, color: b.col }))];
 QB.BOSS_LIST = bossList;
 QB.bossMenu = function () {
@@ -65,12 +73,12 @@ QB.bossGame = function (ids, diff, bdef) {
     <div class="ast"><b id="sc">0</b><small>score</small></div><div class="ast"><b id="cb">x1</b><small>combo</small></div><div class="hearts" id="hr">${hr()}</div></div>
     <div class="stage" id="stg"><canvas id="cv"></canvas><div class="qban" id="qb"></div><div id="pods"></div><div class="fts" id="fl"></div><div class="over" id="ov"></div></div>
     <div class="actl"><div class="meter" title="Fills with every hit. Press Space when full."><i id="ch"></i><span>ULTIMATE</span></div>
-    <button class="btn ghost" id="b50">½ 50/50 <small id="n50"></small></button><button class="btn ghost" id="bfz">❄ Freeze <small id="nfz"></small></button>
+    <button class="btn ghost" id="b50">½ 50/50 <small id="n50"></small></button><button class="btn ghost" id="bfz">❄ Freeze <small id="nfz"></small></button><button class="btn ghost" id="bsh" title="Block your next mistake (S)">🛡 Shield <small id="nsh"></small></button><button class="btn ghost" id="bhl" title="Restore one heart (H)">❤ Heal <small id="nhl"></small></button><button class="btn ghost" id="bsl" title="Pods fall slower for 6 seconds (Z)">🐢 Slow-mo <small id="nsl"></small></button><button class="btn ghost" id="blk" title="Auto-hit the right answer (L)">🎯 Lucky shot <small id="nlk"></small></button><button class="btn ghost" id="bdb" title="Double score for 12 seconds (M)">✖2 Score <small id="ndb"></small></button>
     <button class="btn" id="bul" disabled>💥 Ultimate</button><button class="btn ghost" id="bps">⏸</button><button class="btn ghost" id="bfs" title="Fullscreen" aria-label="Fullscreen">⛶</button><button class="btn ghost" id="bgv">Give up</button></div>
-    <p class="keys">Keys: <b>1–4</b> or <b>A–D</b> shoot · <b>Space</b> ultimate · <b>F</b> freeze · <b>X</b> 50/50 · <b>P</b> pause</p></div>`;
+    <p class="keys">Keys: <b>1–4</b> or <b>A–D</b> shoot · <b>Space</b> ultimate · <b>F</b> freeze · <b>X</b> 50/50 · <b>S</b> shield · <b>H</b> heal · <b>Z</b> slow-mo · <b>L</b> lucky shot · <b>M</b> double score · <b>P</b> pause</p></div>`;
   const aic = $('#aic').getContext('2d'); if (window.BossArt) BossArt.draw(aic, boss.art || 'eye', { x: 48, y: 44, s: .27, t: 1, col: boss.col || '#4fd1c5' });
   const stg = $('#stg'), cv = $('#cv'), ctx = cv.getContext('2d'), acc = getComputedStyle($('.arena')).getPropertyValue('--c').trim() || '#4fd1c5', skin = QB.skin ? QB.skin() : { color: null, shape: 'delta' }, sc = skin.color || acc;
-  G = { off: false, W: 0, H: 0, q: null, pods: [], state: 'intro', t: 0, qt: D.fall, fz: 0, f50: 2, ffz: 2, charge: 0, paused: false, phase: 1, clock: 0, introT: 3.4, wait: 0,
+  G = { off: false, W: 0, H: 0, q: null, pods: [], state: 'intro', t: 0, qt: D.fall, fz: 0, f50: 2, ffz: 2, psh: 1, phl: 1, psl: 2, plk: 1, pdb: 1, shOn: false, slow: 0, dbl: 0, charge: 0, paused: false, phase: 1, clock: 0, introT: 3.4, wait: 0,
         stars: Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() })), parts: [], beams: [], shots: [], shake: 0, flash: 0, red: 0, hit: 0, dead: 0, sx: 0, aim: 0, last: performance.now(), cols: 4, rows: 1, nq: 0, perm: [0, 1, 2, 3], glitched: false, zoom: 0, stop: 0, rings: [], bx: 0, by: 100, bs: 1, look: { x: 0, y: 1 }, chg: 0, rage: 0, shield: 0, deadv: 0, lock: null, ia: 0 };
   const g = G;
   const size = () => {
@@ -86,6 +94,9 @@ QB.bossGame = function (ids, diff, bdef) {
     const m = Q.streak >= 6 ? 3 : Q.streak >= 3 ? 2 : 1; $('#cb').textContent = 'x' + m + (Q.streak ? ' · ' + Q.streak + '🔥' : '');
     $('#ch').style.width = Math.min(g.charge, 5) / 5 * 100 + '%'; $('#ch').parentElement.classList.toggle('full', g.charge >= 5);
     $('#bul').disabled = (g.charge < 5 && !nx()) || g.state !== 'play'; $('#b50').disabled = g.f50 <= 0 || g.state !== 'play'; $('#bfz').disabled = g.ffz <= 0 || g.state !== 'play' || g.fz > 0;
+    const on = g.state === 'play' && !g.paused; [['bsh', 'psh', g.shOn], ['bhl', 'phl', Q.lives >= D.hearts], ['bsl', 'psl', g.slow > 0], ['blk', 'plk', false], ['bdb', 'pdb', g.dbl > 0]].forEach(([b, k, no]) => { const el = $('#' + b); if (el) el.disabled = !on || no || (g[k] <= 0 && !nx()); });
+    ['sh', 'hl', 'sl', 'lk', 'db'].forEach(k => { const el = $('#n' + k); if (el) el.textContent = '(' + (nx() ? '∞' : g['p' + k]) + ')'; });
+    stg.classList.toggle('shielded', g.shOn); stg.classList.toggle('slowmo', g.slow > 0);
     $('#n50').textContent = '(' + g.f50 + ')'; $('#nfz').textContent = '(' + g.ffz + ')';
   };
   const say = (txt, x, y, col) => { const e = document.createElement('span'); e.textContent = txt; e.style.cssText = `left:${x}px;top:${y}px;color:${col || '#fff'}`; $('#fl').append(e); setTimeout(() => e.remove(), 1100); };
@@ -106,7 +117,7 @@ QB.bossGame = function (ids, diff, bdef) {
     const i = g.nq++ % Q.base.length; if (i === 0 && g.nq > 1) Q.base = shuf(Q.base);
     const q = { ...Q.base[i], ord: shuf([0, 1, 2, 3]) }; Q.list.push(q); Q.idx = Q.list.length - 1; g.q = q; g.t = 0;
     g.perm = [0, 1, 2, 3]; g.glitched = false;
-    g.qeff = g.qt * (g.phase === 1 ? 1 : g.phase === 2 ? .85 : .72); g.state = 'play'; g.fz = 0; stg.classList.remove('frost');
+    g.qeff = g.qt * (g.phase === 1 ? 1 : g.phase === 2 ? .85 : .72) * (mods.rush ? .75 : 1); g.state = 'play'; g.fz = 0; stg.classList.remove('frost');
     $('#qb').innerHTML = `<span class="qn">Round ${Q.list.length}</span>${esc(q.q)}<small id="tl"></small>`;
     $('#pods').innerHTML = q.ord.map((oi, p) => `<button class="pod" data-p="${p}" style="width:${podW()}px;min-height:${podH()}px"><b>${'ABCD'[p]}</b><span>${esc(q.o[oi])}</span></button>`).join('');
     g.pods = [...$('#pods').children].map((el, p) => { el.onclick = () => shoot(p); return { el, p, dead: false }; });
@@ -128,13 +139,13 @@ QB.bossGame = function (ids, diff, bdef) {
     if (ok) {
       Q.ok++; Q.streak++; Q.best = Math.max(Q.best, Q.streak);
       const mult = Q.streak >= 6 ? 3 : Q.streak >= 3 ? 2 : 1, quick = g.t < eff * .35 ? 1 : 0, dmg = mult + quick;
-      Q.bhp = Math.max(0, Q.bhp - dmg); Q.score += 100 * dmg + Math.round((1 - g.t / eff) * 60);
+      Q.bhp = Math.max(0, Q.bhp - dmg); Q.score += (100 * dmg + Math.round((1 - g.t / eff) * 60)) * (g.dbl > 0 ? 2 : 1);
       g.charge = Math.min(5, g.charge + 1); g.beams.push({ x1: g.sx, y1: g.H - 40, x2: px.x, y2: px.y, l: 1, c: sc, w: 5 }); g.beams.push({ x1: px.x, y1: px.y, x2: g.bx, y2: g.by, l: 1.2, c: '#ffffff', w: 3 });
       boom(px.x, px.y, 26, PC); boom(g.bx, g.by, 18, RC); g.rings.push({ x: g.bx, y: g.by, r: 10, l: 1, c: '#ffffff' }); g.hit = .5; g.lock = { x: px.x, y: px.y, l: 1 }; g.shake = 6; g.stop = .06; g.zoom = 1; FX.haptic(18);
       say('-' + dmg + (quick ? ' QUICK!' : mult > 1 ? ' COMBO!' : ''), px.x, px.y, '#3ddc97'); FX.sfx('laser'); setTimeout(() => FX.sfx('boom'), 120);
       if (Q.streak === 3 || Q.streak === 6) say('COMBO x' + mult, g.W / 2, g.H / 2, acc);
     } else {
-      Q.streak = 0; if (!nx()) Q.lives--; Q.flawless = false; g.red = .6; g.shake = 14; FX.haptic([40, 30, 40]);
+      Q.streak = 0; if (g.shOn) { g.shOn = false; say('🛡 BLOCKED!', g.W / 2, g.H * .4, '#9fe8ff'); FX.sfx('equip'); } else { if (!nx()) Q.lives--; Q.flawless = false; } g.red = .6; g.shake = 14; FX.haptic([40, 30, 40]);
       volley(true);
       if (p >= 0) boom(px.x, px.y, 16, RC); say(p === -1 ? 'TOO SLOW!' : 'WRONG!', g.W / 2, g.H / 2, '#ff6b6b'); FX.sfx('hurt');
     }
@@ -159,19 +170,25 @@ QB.bossGame = function (ids, diff, bdef) {
     const wrong = g.q.ord.map((oi, p) => oi === g.q.a ? -1 : p).filter(p => p >= 0 && !g.pods[p].dead); if (wrong.length < 2) return;
     if (!nx()) g.f50--; shuf(wrong).slice(0, 2).forEach(p => { const c = podCenter(p); g.pods[p].dead = true; g.pods[p].el.classList.add('gone'); boom(c.x, c.y, 14, RC); }); FX.sfx('boom'); hud();
   }
+  const spend = k => { if (!nx()) g[k]--; };
+  function shield() { if (g.state !== 'play' || g.paused || g.shOn || (g.psh <= 0 && !nx())) return; spend('psh'); g.shOn = true; say('🛡 SHIELD UP', g.W / 2, g.H * .45, '#9fe8ff'); FX.sfx('equip'); hud(); }
+  function heal() { if (g.state !== 'play' || g.paused || Q.lives >= D.hearts || (g.phl <= 0 && !nx())) return; spend('phl'); Q.lives = Math.min(D.hearts, Q.lives + 1); say('❤ +1 HEART', g.W / 2, g.H * .45, '#ff8fa3'); FX.sfx('claim'); hud(); }
+  function slowmo() { if (g.state !== 'play' || g.paused || g.slow > 0 || (g.psl <= 0 && !nx())) return; spend('psl'); g.slow = 6; say('🐢 SLOW-MO', g.W / 2, g.H * .45, '#b8f0c8'); FX.sfx('freeze'); hud(); }
+  function lucky() { if (g.state !== 'play' || g.paused || (g.plk <= 0 && !nx())) return; spend('plk'); say('🎯 LUCKY SHOT', g.W / 2, g.H * .45, '#ffe27a'); resolve(g.q.ord.indexOf(g.q.a)); }
+  function dbl() { if (g.state !== 'play' || g.paused || g.dbl > 0 || (g.pdb <= 0 && !nx())) return; spend('pdb'); g.dbl = 12; say('✖2 SCORE', g.W / 2, g.H * .45, '#ffd166'); FX.sfx('coin'); hud(); }
   function pause() {
     if (g.state === 'intro' || g.state === 'won' || g.state === 'lost') return;
     g.paused = !g.paused; $('#ov').innerHTML = g.paused ? '<div class="ovb"><h2>⏸ Paused</h2><p>Questions are hidden while paused.</p><button class="btn" id="rs">Resume</button></div>' : ''; $('#ov').classList.toggle('on', g.paused); stg.classList.toggle('hideq', g.paused);
     FX.music(!g.paused); if (g.paused) { const r = $('#rs'); r.onclick = pause; }
   }
   function end(won) { if (G !== g) return; FX.music(false); QB.finish(); }
-  $('#b50').onclick = fifty; $('#bfz').onclick = freeze; $('#bul').onclick = ult; $('#bps').onclick = pause; $('#bfs').onclick = () => QB.fullscreen($('.arena'));
+  $('#b50').onclick = fifty; $('#bfz').onclick = freeze; $('#bsh').onclick = shield; $('#bhl').onclick = heal; $('#bsl').onclick = slowmo; $('#blk').onclick = lucky; $('#bdb').onclick = dbl; $('#bul').onclick = ult; $('#bps').onclick = pause; $('#bfs').onclick = () => QB.fullscreen($('.arena'));
   $('#bgv').onclick = () => { if (confirm('Give up this fight?')) end(false); };
   keyFn = e => {
     if (!G || g.off || /INPUT|TEXTAREA/.test(document.activeElement.tagName) || (e.ctrlKey || e.metaKey)) return;
     const k = e.key.toLowerCase();
     if (/^[1-4]$/.test(k)) shoot(+k - 1); else if ('abcd'.includes(k) && k.length === 1) shoot('abcd'.indexOf(k));
-    else if (k === ' ') { e.preventDefault(); ult(); } else if (k === 'f') freeze(); else if (k === 'x') fifty(); else if (k === 'p' || k === 'escape') pause();
+    else if (k === ' ') { e.preventDefault(); ult(); } else if (k === 'f') freeze(); else if (k === 'x') fifty(); else if (k === 's') shield(); else if (k === 'h') heal(); else if (k === 'z') slowmo(); else if (k === 'l') lucky(); else if (k === 'm') dbl(); else if (k === 'p' || k === 'escape') pause();
   };
   document.addEventListener('keydown', keyFn);
 
@@ -204,7 +221,8 @@ QB.bossGame = function (ids, diff, bdef) {
       if (g.cdn !== n) { g.cdn = n; const cd = $('#cdn'); if (cd) cd.textContent = n > 0 ? n : 'FIGHT!'; FX.sfx(n > 0 ? 'beep' : 'go'); if (n === 3) FX.music(true); }
       if (g.introT <= 0) { $('#ov').classList.remove('on'); $('#ov').innerHTML = ''; nextQ(); }
     } else if (g.state === 'play') {
-      if (g.fz > 0) g.fz -= dt; else g.t += dt;
+      if (g.slow > 0) { g.slow -= dt; if (g.slow <= 0) stg.classList.remove('slowmo'); } if (g.dbl > 0) g.dbl -= dt;
+      if (g.fz > 0) g.fz -= dt; else g.t += dt * (g.slow > 0 ? .45 : 1);
       if (g.fz <= 0) stg.classList.remove('frost');
       const left = Math.max(0, g.qeff - g.t); const tl = $('#tl'); if (tl) tl.textContent = '⏱ ' + Math.ceil(left) + 's' + (g.fz > 0 ? '  ❄' : '');
       if (left < 3 && Math.floor(g.t * 2) !== g.lastTick) { g.lastTick = Math.floor(g.t * 2); FX.sfx('tick'); }

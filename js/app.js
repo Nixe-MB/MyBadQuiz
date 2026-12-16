@@ -27,7 +27,7 @@ const store = {
 };
 const fmt = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
 const L = 'ABCDEF';
-const QB = window.QB = { onStop: [] };
+const QB = window.QB = { onStop: [], views: {} };
 /* stubs: js/profile.js replaces these with the real thing */
 Object.assign(QB, { ev() {}, addCoins() {}, heroUser: () => '', questsHtml: () => '', bindQuests() {}, arenaBar: () => '', bossRecord() {}, me: () => ({ k: 'e', v: '🦊' }), avatar: a => '' });
 const sub = id => SUBJ.find(s => s.id === id);
@@ -65,9 +65,11 @@ const BADGES = {
   c1000: ['🐉', 'Legend', 'Answer 1000 questions'], lvl15: ['🌌', 'Mythic', 'Reach level 15'], lvl20: ['🪐', 'Ascended', 'Reach level 20'],
   scholar100: ['📖', 'Bookworm', 'Master 100 questions'], scholar200: ['🧬', 'Mastermind', 'Master 200 questions'],
   rich: ['💰', 'Treasure hunter', 'Hold 500 coins at once'], shopper: ['🛍️', 'Shopper', 'Buy your first shop item'], hoarder: ['🎒', 'Hoarder', 'Own 6 shop items'],
-  planner: ['📝', 'Planner', 'Set an exam date'], focus: ['🍅', 'Deep focus', 'Finish a 25-minute Focus session'], chest: ['🎁', 'Lucky', 'Open a Lucky Chest'], boosted: ['🚀', 'Boosted', 'Use a Double XP boost']
+  planner: ['📝', 'Planner', 'Set an exam date'], hunter: ['🏹', 'Hunter', 'Defeat 5 different bosses'], boss10: ['🗡️', 'Boss collector', 'Defeat 10 different bosses'],
+  gamer: ['🎮', 'Gamer', 'Play 10 mini-games'], blitz: ['⚡', 'Blitz master', 'Score 20+ in True/False Blitz'], memory: ['🃏', 'Sharp memory', 'Clear Memory Match in 14 moves or less'], spinner: ['🎰', 'Spin to win', 'Take a daily spin'],
+  scribe: ['✍️', 'Scribe', 'Write 3 study notes'], toolsmith: ['🧰', 'Toolsmith', 'Use 3 different Toolbox calculators'], fashion: ['👗', 'Fashionista', 'Own 5 avatar frames'], focus: ['🍅', 'Deep focus', 'Finish a 25-minute Focus session'], chest: ['🎁', 'Lucky', 'Open a Lucky Chest'], boosted: ['🚀', 'Boosted', 'Use a Double XP boost']
 };
-const BTIER = { c500: 'r', acc: 'r', streak20: 'r', scholar: 'r', week: 'r', flawless: 'r', ultimate: 'r', preAce: 'r', finalsAce: 'e', semester: 'r', marathon: 'r', hat: 'r', fort: 'e', scholar100: 'e', champion: 'e', master: 'e', lvl10: 'e', month: 'l', c1000: 'l', lvl15: 'l', lvl20: 'l', scholar200: 'l', rich: 'e' };
+const BTIER = { hunter: 'r', boss10: 'e', gamer: 'r', blitz: 'e', memory: 'e', scribe: 'r', toolsmith: 'r', fashion: 'e', c500: 'r', acc: 'r', streak20: 'r', scholar: 'r', week: 'r', flawless: 'r', ultimate: 'r', preAce: 'r', finalsAce: 'e', semester: 'r', marathon: 'r', hat: 'r', fort: 'e', scholar100: 'e', champion: 'e', master: 'e', lvl10: 'e', month: 'l', c1000: 'l', lvl15: 'l', lvl20: 'l', scholar200: 'l', rich: 'e' };
 const stats = () => store.get('qb_stats', { t: 0, c: 0, d: {} });
 function checkBadges() {
   const st = stats(), p = prog(), h = new Date().getHours(), m = mas(), ds = dayStreak();
@@ -77,6 +79,8 @@ function checkBadges() {
   if (masteredCount() >= 50) award('scholar'); if (masteredCount() >= 100) award('scholar100'); if (masteredCount() >= 200) award('scholar200');
   if (st.t >= 1000) award('c1000'); if (lvl(p.xp) >= 15) award('lvl15'); if (lvl(p.xp) >= 20) award('lvl20'); if (ds >= 14) award('fort'); if (ds >= 30) award('month');
   if (store.get('qb_coins', 0) >= 500) award('rich');
+  { const bw = Object.values(store.get('qb_boss', {})).filter(r => r && r.w > 0).length; if (bw >= 5) award('hunter'); if (bw >= 10) award('boss10'); }
+  if (store.get('qb_gcount', 0) >= 10) award('gamer'); if (store.get('qb_notes', []).length >= 3) award('scribe'); if (Object.keys(store.get('qb_toolsused', {})).length >= 3) award('toolsmith');
   if (SUBJ.some(s => s.questions.every(q => mlevel(m[q[0]]) === 3))) award('master');
   const hh = hist(); if (SUBJ.length && SUBJ.every(s => hh.some(x => x.sid === s.id))) award('explorer');
   if ((window.TERMS || []).some(t => { const ss = SUBJ.filter(s => s.term === t.id); return ss.length > 1 && ss.every(s => hh.some(x => x.sid === s.id)); })) award('semester');
@@ -124,7 +128,8 @@ function masteryMap(sid) {
 }
 
 /* ---------- settings + palettes ---------- */
-const PAL = { circuit: ['#4fd1c5', '#0a1a24', '#10293a', '#12303f', '#25495a'], ember: ['#ff9f55', '#1a1210', '#2a1c17', '#2f201a', '#5a3a2e'], orchid: ['#c18cff', '#140f22', '#1f1833', '#251c3d', '#463668'], forest: ['#6ee7a0', '#0b1a14', '#10281d', '#13301f', '#27553c'] };
+const PAL = { circuit: ['#4fd1c5', '#0a1a24', '#10293a', '#12303f', '#25495a'], ember: ['#ff9f55', '#1a1210', '#2a1c17', '#2f201a', '#5a3a2e'], orchid: ['#c18cff', '#140f22', '#1f1833', '#251c3d', '#463668'], forest: ['#6ee7a0', '#0b1a14', '#10281d', '#13301f', '#27553c'],
+  ocean: ['#38bdf8', '#071a2b', '#0c2a42', '#0e3150', '#1f5176'], sunset: ['#ff7a59', '#1c0f1a', '#2c1726', '#341b2c', '#5b2f48'], rose: ['#ff7ab6', '#1c0d17', '#2b1524', '#331a2b', '#5a2f4b'], mono: ['#e5e7eb', '#0d0d0f', '#17171b', '#1c1c21', '#33333a'], gold: ['#ffc857', '#151208', '#221c0d', '#292110', '#4d3f1c'], mint: ['#5eead4', '#06191a', '#0c2a2b', '#0f3334', '#1f5a5c'] };
 const set = () => ({ pal: 'circuit', fx: true, vol: 1, size: 100, music: true, respect: false, name: '', lb: false, safe: false, blockPics: false, scareOK: true, trail: true, ...store.get('qb_set', {}) });
 QB.settings = () => set(); QB.safeMode = () => !!set().safe;
 function applySet() {
@@ -175,10 +180,11 @@ function openSettings(tab) {
 /* ---------- command palette (Ctrl+K or /) ---------- */
 function palette() {
   const cmds = [
-    ...['subjects', 'practice', 'arena', 'cards', 'library', 'history', 'ranks', 'about'].map(t => ({ n: 'Go to ' + t, f: () => go(t) })),
+    ...['subjects', 'practice', 'arena', 'games', 'cards', 'library', 'quests', 'shop', 'tools', 'notes', 'history', 'ranks', 'about'].map(t => ({ n: 'Go to ' + t, f: () => go(t) })),
     ...SUBJ.map(s => ({ n: 'Quiz: ' + s.title, f: () => setup([s.id], 'quiz') })),
     ...SUBJ.map(s => ({ n: 'Boss battle: ' + s.title, f: () => startBoss([s.id]) })),
     { n: 'Daily challenge', f: startDaily }, { n: 'Online race', f: () => QB.versus() }, { n: 'Weak spots review', f: startWeak }, { n: 'Survival mode', f: () => startSurvival(SUBJ.map(s => s.id)) },
+    { n: 'Daily spin (Games)', f: () => go('games') }, { n: 'Open the Shop', f: () => go('shop') }, { n: 'Write a note', f: () => go('notes') }, { n: 'Start a Focus session', f: () => { const b = document.getElementById('focus'); if (b && !b.classList.contains('run')) b.click(); } },
     { n: 'Toggle light / dark theme', f: () => themeBtn.click() }, { n: 'Toggle sound', f: () => $('#mute').click() }, { n: 'Open settings', f: openSettings }
   ];
   let q = '', i = 0;
@@ -301,7 +307,7 @@ function go(t) {
   if (((Q && !Q.done) || (QB.busy && QB.busy())) && !confirm('Leave the current session? Your progress will be lost.')) return;
   stop(); Q = null; FC = null;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  const view = ({ subjects: viewSubjects, practice: viewPractice, arena: viewArena, cards: viewCards, library: viewLibrary, history: viewHistory, ranks: () => QB.viewRanks(), about: () => QB.viewAbout() })[t];
+  const view = ({ subjects: viewSubjects, practice: viewPractice, arena: viewArena, cards: viewCards, library: viewLibrary, history: viewHistory, ranks: () => QB.viewRanks(), about: () => QB.viewAbout() })[t] || QB.views[t] || viewSubjects;
   if (document.startViewTransition && document.documentElement.dataset.fx !== 'off') { try { document.startViewTransition(view); } catch (e) { view(); } } else view();
   scrollTo({ top: 0, behavior: 'smooth' });
   const on = document.querySelector('#nav button.on'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -341,6 +347,8 @@ function viewSubjects() {
   const ex = SUBJ.map(examInfo).filter(x => x && x.d >= 0).sort((a, b) => a.d - b.d);
   const rec = (() => { const m = mas(), e0 = ex.find(x => x.left > 0); if (e0) return { s: e0.s, r: e0.done / e0.s.questions.length, ex: e0 }; return SUBJ.map(s => ({ s, r: s.questions.filter(q => mlevel(m[q[0]]) === 3).length / s.questions.length })).sort((a, b) => a.r - b.r)[0]; })();
   const termHtml = `<div class="terms" role="tablist" aria-label="Year and semester">${TERMS.map(t => { const ss = SUBJ.filter(s => s.term === t.id), q = ss.reduce((n, s) => n + s.questions.length, 0), mm2 = mas(), dn = ss.reduce((n, s) => n + s.questions.filter(x => mlevel(mm2[x[0]]) === 3).length, 0); return `<button class="term ${t.id === TERM ? 'on' : ''}" role="tab" aria-selected="${t.id === TERM}" data-term="${t.id}"><span class="ty">${t.icon}</span><b>${esc(t.label)}</b><small>${ss.length ? ss.length + ' subject' + (ss.length > 1 ? 's' : '') + ' · ' + Math.round(dn / q * 100) + '% mastered' : 'Coming soon'}</small></button>`; }).join('')}</div>`;
+  const spinReady = store.get('qb_spin', '') !== new Date().toDateString();
+  const qaHtml = `<div class="qa"><button class="chip" id="qarand">🎲 Surprise me</button><button class="chip" data-go="games">⚡ Blitz</button><button class="chip ${spinReady ? 'hot' : ''}" data-go="games">🎰 ${spinReady ? 'Daily spin ready!' : 'Daily spin'}</button><button class="chip" data-go="quests">🎯 Quests</button><button class="chip" data-go="tools">🧰 Tools</button><button class="chip" data-go="notes">📝 Notes</button></div>`;
   const exHtml = `<div class="exs"><div class="exh"><b>📅 Exam countdown</b><button class="chip" id="exp">${ex.length ? 'Edit dates' : 'Plan my exams'}</button></div>${ex.length ? `<div class="exl">${ex.slice(0, 4).map(x => `<button class="ex ${x.d <= 3 ? 'urg' : ''}" data-ex="${x.s.id}" style="--c:${x.s.color}"><span class="exd">${dayLabel(x.d)}</span><b>${esc(x.s.title)}</b><div class="mini"><i style="width:${x.done / x.s.questions.length * 100}%"></i></div><small>${x.left ? x.left + ' left to master · about ' + x.per + ' a day' : '✅ Fully mastered'}</small></button>`).join('')}</div>` : '<small>Set an exam date for a subject to get a countdown and a daily target.</small>'}</div>`;
   const mix = TS.length > 1 ? { id: 'mix', code: 'ALL', title: 'Mega Mix', icon: '🌐', color: '#b08cff', description: 'Questions from every subject shuffled into one exam.', questions: { length: total } } : null;
   app.innerHTML = `
@@ -351,6 +359,7 @@ function viewSubjects() {
   <div class="goal"><span>Daily goal: <b>${Math.min(got, 20)}/20</b> questions${got >= 20 ? ' ✅' : ''}</span><div class="mini"><i style="width:${Math.min(got / 20, 1) * 100}%"></i></div></div>
   <div class="xp" title="${xpIn}/200 XP to next level"><i style="width:0" data-w="${xpIn / 2}"></i></div></section>
   ${termHtml}
+  ${qaHtml}
   ${exHtml}
   ${TS.length >= 3 ? `<div class="fbar"><input class="search" id="sf" placeholder="Filter subjects… (name, code or course)" aria-label="Filter subjects" value="${esc(SF.q)}"><div class="chips" id="sc">${SCAT.map(([k, t]) => { const n = TS.filter(s => inCat(s, k)).length; return n ? `<button class="chip ${SF.cat === k ? 'on' : ''}" data-cat="${k}">${t} <small>${n}</small></button>` : ''; }).join('')}</div></div>` : ''}
   <div class="grid" id="sg">${TS.map((s, i) => cardHtml(s, i)).join('')}${mix ? cardHtml(mix, TS.length, true) : ''}
@@ -365,6 +374,8 @@ function viewSubjects() {
   app.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { SF.cat = b.dataset.cat; app.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x === b)); applyFilter(); });
   applyFilter();
   app.querySelectorAll('[data-term]').forEach(b => b.onclick = () => { TERM = b.dataset.term; store.set('qb_term', TERM); SF.cat = 'all'; SF.q = ''; viewSubjects(); });
+  app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  const qr = $('#qarand'); if (qr) qr.onclick = () => { const r = TS[Math.random() * TS.length | 0]; if (r) setup([r.id], 'quiz'); else toast('Pick a semester with subjects first.'); };
   const xb = $('#exp'); if (xb) xb.onclick = examPlanner;
   app.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => start([b.dataset.ex], { ...O, auto: cfg.auto }, 'practice'));
   const rb = $('#rec'); if (rb) rb.onclick = () => start([rec.s.id], { ...O, auto: cfg.auto }, 'practice');
@@ -727,6 +738,7 @@ const rev = (r, i) => `<div class="ri ${r.st}" style="animation-delay:${Math.min
 /* ---------- keyboard shortcuts ---------- */
 document.addEventListener('keydown', e => {
   const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if (e.altKey && /^[1-9]$/.test(e.key)) { const b = document.querySelectorAll('#nav button')[+e.key - 1]; if (b) { e.preventDefault(); go(b.dataset.tab); } return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette(); return; }
   if (e.key === 'Escape' && !modal.hidden) { close(); return; }
   if (!modal.hidden || typing) return;

@@ -17,6 +17,100 @@ window.Frames = (() => {
   const mirror = inner => `<g transform="translate(100,0) scale(-1,1)">${inner}</g>`;
 
   const ART = {
+    /* ================= v2.1 frames ================= */
+    aurora() {
+      let s = `<defs>${grad('au1', [[0, '#4dffb4'], [.5, '#5aa7ff'], [1, '#c46bff']], 0, 0, 1, 1)}${glow('au2', 2)}</defs>`;
+      s += `<g filter="url(#au2)">${ring(55, 'url(#au1)', 5, 'opacity=".9"')}</g>`;
+      s += spin(14, ring(61, '#9bffe0', 2, 'stroke-dasharray="14 22" opacity=".8"')) + spin(20, ring(66, '#d9a8ff', 1.6, 'stroke-dasharray="6 18" opacity=".7"'), true);
+      s += around(10, (a, i) => { const [x, y] = pt(a, 60 + (i % 3) * 3); return star4(x, y, 2.4 + (i % 2), '#fff', blink(2 + i * .25, i * .3, .1)); });
+      return s;
+    },
+    matrix() {
+      const ch = '01ｱｲｳｴｵ>_'; let s = `<defs>${glow('mx1', 1.2)}</defs>` + ring(54, '#04200c', 10) + ring(54, '#19ff6a', 1.4, 'opacity=".8"');
+      const tx = (a, i, r, sz) => { const [x, y] = pt(a, r); return `<text x="${x}" y="${y}" font-size="${sz}" fill="#19ff6a" text-anchor="middle" dominant-baseline="middle" transform="rotate(${f(a * 180 / Math.PI + 90)} ${x} ${y})" font-family="monospace" opacity="${.4 + (i % 4) * .15}">${ch[i % ch.length]}<animate attributeName="opacity" values=".15;1;.15" dur="${1 + (i % 5) * .4}s" begin="${f(i * .13)}s" repeatCount="indefinite"/></text>`; };
+      s += `<g filter="url(#mx1)">` + spin(26, around(26, (a, i) => tx(a, i, 60, 7))) + spin(42, around(18, (a, i) => tx(a, i + 3, 68, 6)), true) + `</g>`;
+      return s;
+    },
+    lava() {
+      const r = rnd(5); let s = `<defs>${grad('lv1', [[0, '#ffd23f'], [.5, '#ff5a1f'], [1, '#7a0f00']], 0, 0, 0, 1)}${glow('lv2', 2)}</defs>`;
+      s += ring(55, '#1b0a05', 12) + ring(55, 'url(#lv1)', 2.5, 'opacity=".9"');
+      s += `<g filter="url(#lv2)">` + around(15, (a, i) => { const [x1, y1] = pt(a, 49), [x2, y2] = pt(a + .1 * (r() - .3), 59 + r() * 6); return `<path d="M${x1},${y1} L${x2},${y2}" stroke="#ffb02e" stroke-width="${f(1.2 + r())}" stroke-linecap="round">${blink(1.6 + r(), f(r() * 2), .3)}</path>`; }) + `</g>`;
+      s += around(10, (a, i) => { const [x, y] = pt(a + .2, 64 + (i % 3) * 2), d = f(1.5 + (i % 4) * .3); return `<circle cx="${x}" cy="${y}" r="${f(1 + (i % 3) * .5)}" fill="#ffb02e"><animate attributeName="cy" values="${y};${f(y - 9)}" dur="${d}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="${d}s" repeatCount="indefinite"/></circle>`; });
+      return s;
+    },
+    gears() {
+      const g1 = 2 * Math.PI * 56 / 24 / 2, g2 = 2 * Math.PI * 65 / 30 / 2;
+      let s = `<defs>${grad('gr1', [[0, '#f2d38a'], [1, '#8a5a1e']], 0, 0, 1, 1)}</defs>`;
+      s += spin(30, ring(56, 'url(#gr1)', 7, `stroke-dasharray="${f(g1)} ${f(g1)}"`) + ring(52.5, '#e0b45c', 1.4)) + spin(38, ring(65, '#b8863b', 5, `stroke-dasharray="${f(g2)} ${f(g2)}"`) + ring(62.5, '#5c3b10', 1), true);
+      s += around(6, (a, i) => { const [x, y] = pt(a, 56); return `<circle cx="${x}" cy="${y}" r="2.4" fill="#4b2f0b" stroke="#f2d38a" stroke-width=".8"/>`; });
+      return s;
+    },
+    candy() {
+      let s = ring(55, '#fff', 9) + spin(40, ring(55, '#ff3b6b', 9, 'stroke-dasharray="11 11"')) + ring(50.2, '#ffc2d4', 1) + ring(59.8, '#ffc2d4', 1);
+      s += around(18, (a, i) => { const [x, y] = pt(a, 66 + (i % 2) * 2); return `<rect x="${f(x - 3)}" y="${f(y - .9)}" width="6" height="1.8" rx=".9" fill="${['#ffd23f', '#3dd6ff', '#7dff6b', '#ff7ad9'][i % 4]}" transform="rotate(${f(i * 47)} ${x} ${y})">${blink(2 + (i % 4) * .4, i * .2, .4)}</rect>`; });
+      return s;
+    },
+    crystal() {
+      let s = `<defs>${grad('cr1', [[0, '#ffffff'], [.4, '#c7a0ff'], [1, '#6a3fd1']], 0, 0, 1, 1)}${glow('cr2', 1.4)}</defs><g filter="url(#cr2)">`;
+      s += around(14, (a, i) => { const L = i % 3 === 0 ? 20 : i % 2 ? 11 : 15, [x1, y1] = pt(a - .1, 54), [x2, y2] = pt(a, 54 + L), [x3, y3] = pt(a + .1, 54); return `<path d="M${x1},${y1} L${x2},${y2} L${x3},${y3} Z" fill="url(#cr1)" stroke="#fff" stroke-width=".5" opacity="${i % 2 ? .75 : .95}"/>`; }) + `</g>`;
+      s += ring(53, '#b98cff', 3.5, 'opacity=".9"') + ring(51, '#fff', .8, 'opacity=".7"');
+      s += around(8, (a, i) => { const [x, y] = pt(a + .3, 70); return star4(x, y, 2.6, '#f3e6ff', blink(1.8 + i * .2, i * .3, .1)); });
+      return s;
+    },
+    halo() {
+      let s = `<defs>${glow('ha1', 2)}${grad('ha2', [[0, '#fff6c2'], [1, '#ffbf3a']], 0, 0, 1, 0)}</defs>` + ring(53, '#ffe27a', 2, 'opacity=".5"') + ring(57, '#fff', 1, 'opacity=".25"');
+      s += `<g><g filter="url(#ha1)"><ellipse cx="50" cy="-12" rx="28" ry="7" fill="none" stroke="url(#ha2)" stroke-width="4.5"/></g><ellipse cx="50" cy="-12" rx="28" ry="7" fill="none" stroke="#fffbe0" stroke-width="1.2"/><animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="2.4s" repeatCount="indefinite"/></g>`;
+      s += around(9, (a, i) => { const [x, y] = pt(a + .2, 62 + (i % 2) * 5); return star4(x, y, 2.2 + (i % 3) * .6, '#fff2a8', blink(1.6 + i * .25, i * .35, .1)); });
+      return s;
+    },
+    dragon() {
+      let s = `<defs>${grad('dr1', [[0, '#7dff8a'], [1, '#0e5a2a']], 0, 0, 1, 1)}${glow('dr2', 1.5)}</defs>` + ring(55, '#07240f', 10);
+      s += around(32, (a, i) => { const [x1, y1] = pt(a - .1, 56), [x2, y2] = pt(a, 56 + (i % 4 === 0 ? 13 : 7)), [x3, y3] = pt(a + .1, 56); return `<path d="M${x1},${y1} L${x2},${y2} L${x3},${y3} Z" fill="url(#dr1)" stroke="#bfffc8" stroke-width=".4"/>`; });
+      s += ring(52, '#3ddc6a', 2) + `<g filter="url(#dr2)">` + [-1, 1].map(k => { const [x, y] = pt(-Math.PI / 2 + k * .32, 61); return `<circle cx="${x}" cy="${y}" r="2.6" fill="#ff3b2f">${blink(1.8, k > 0 ? .4 : 0, .5)}</circle><ellipse cx="${x}" cy="${y}" rx=".7" ry="2.2" fill="#000"/>`; }).join('') + `</g>`;
+      return s;
+    },
+    sunburst() {
+      let s = `<defs>${grad('sb1', [[0, '#fff2a8'], [1, '#ff9a1f']], 0, 0, 1, 1)}${glow('sb2', 1.8)}</defs><g filter="url(#sb2)">`;
+      s += spin(45, around(16, (a, i) => { const [x1, y1] = pt(a - .09, 54), [x2, y2] = pt(a, 54 + (i % 2 ? 12 : 19)), [x3, y3] = pt(a + .09, 54); return `<path d="M${x1},${y1} L${x2},${y2} L${x3},${y3} Z" fill="url(#sb1)"/>`; })) + `</g>`;
+      s += ring(53, 'url(#sb1)', 4) + ring(51, '#fff', .8, 'opacity=".8"');
+      s += spin(18, around(8, (a, i) => { const [x, y] = pt(a, 69); return `<circle cx="${x}" cy="${y}" r="1.8" fill="#fff6c2"/>`; }), true);
+      return s;
+    },
+    toxic() {
+      const r = rnd(9); let s = `<defs>${glow('tx1', 1.6)}</defs>` + ring(55, '#0d2a05', 9) + `<g filter="url(#tx1)">` + ring(55, '#9dff2e', 3, 'opacity=".95"') + `</g>`;
+      s += around(9, (a, i) => { const [x, y] = pt(a + .15, 58), d = f(2 + r() * 1.5); return `<path d="M${x},${y} q-3,7 0,10 q3,-3 0,-10z" fill="#9dff2e" opacity=".9"><animateTransform attributeName="transform" type="translate" values="0 0;0 ${f(6 + r() * 6)}" dur="${d}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".95;0" dur="${d}s" repeatCount="indefinite"/></path>`; });
+      s += around(10, (a, i) => { const [x, y] = pt(a, 64 + (i % 3) * 3); return `<circle cx="${x}" cy="${y}" r="${f(1.4 + (i % 3))}" fill="none" stroke="#d6ff8a" stroke-width=".8">${blink(1.4 + (i % 4) * .4, i * .25, .1)}</circle>`; });
+      return s;
+    },
+    rune() {
+      const G = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃ'; let s = `<defs>${glow('ru1', 1.6)}</defs>` + ring(54, '#1b0f3a', 11) + ring(54, '#a98bff', 1.2) + ring(48.5, '#a98bff', .8, 'opacity=".6"');
+      s += `<g filter="url(#ru1)">` + spin(34, around(12, (a, i) => { const [x, y] = pt(a, 54); return `<text x="${x}" y="${y}" font-size="9" fill="#e4d8ff" text-anchor="middle" dominant-baseline="middle" transform="rotate(${f(a * 180 / Math.PI + 90)} ${x} ${y})">${G[i]}${blink(2.2, i * .18, .35)}</text>`; })) + `</g>`;
+      s += spin(22, ring(62, '#c8b3ff', 1.2, 'stroke-dasharray="3 9" opacity=".8"'), true) + around(6, (a, i) => { const [x, y] = pt(a + .5, 66); return star4(x, y, 2.4, '#fff', blink(1.7 + i * .2, i * .4, .1)); });
+      return s;
+    },
+    hearts() {
+      let s = ring(54, '#ffd0e0', 6, 'opacity=".5"') + ring(54, '#ff4d7e', 2, 'opacity=".9"');
+      s += spin(50, around(12, (a, i) => { const [x, y] = pt(a, 60); return `<g transform="translate(${x} ${y}) rotate(${f(a * 180 / Math.PI + 90)}) scale(.55)"><path d="M0,5 C-12,-4 -8,-14 0,-8 C8,-14 12,-4 0,5Z" fill="${i % 2 ? '#ff4d7e' : '#ff9ec0'}" stroke="#fff" stroke-width="1"><animateTransform attributeName="transform" type="scale" values="1;1.25;1" dur="${f(1.2 + (i % 3) * .3)}s" begin="${f(i * .1)}s" repeatCount="indefinite"/></path></g>`; }));
+      return s;
+    },
+    void() {
+      let s = `<defs>${rgrad('vo1', [[.74, '#000', 0], [.8, '#000', .9], [.9, '#5b1fff', .8], [1, '#5b1fff', 0]])}${glow('vo2', 2)}</defs><circle cx="50" cy="50" r="66" fill="url(#vo1)"/>`;
+      s += `<g filter="url(#vo2)">` + spin(8, ring(57, '#b58cff', 2.5, 'stroke-dasharray="40 30 12 20" opacity=".95"')) + spin(13, ring(63, '#6ee0ff', 1.6, 'stroke-dasharray="22 40 8 26" opacity=".85"'), true) + `</g>`;
+      s += ring(53, '#000', 3) + around(9, (a, i) => { const [x, y] = pt(a, 70); return `<circle cx="${x}" cy="${y}" r="1" fill="#fff">${blink(1.2 + i * .2, i * .3, .1)}</circle>`; });
+      return s;
+    },
+    kitty() {
+      let s = ring(54, '#ffb3d1', 5) + ring(54, '#fff', 1.2, 'opacity=".8"');
+      s += [-1, 1].map(k => `<g transform="translate(${50 + k * 30} 2) rotate(${k * 18} 0 0)"><path d="M-12,14 L0,-14 L12,14Z" fill="#ffb3d1" stroke="#fff" stroke-width="1.2"/><path d="M-6,12 L0,-5 L6,12Z" fill="#ff6fa5"/></g>`).join('');
+      s += `<g stroke="#fff" stroke-width="1" opacity=".85" stroke-linecap="round">` + [-1, 1].map(k => `<path d="M${50 + k * 54},50 l${k * 14},-5 M${50 + k * 54},56 l${k * 15},0 M${50 + k * 54},62 l${k * 14},5"/>`).join('') + `</g>`;
+      s += around(6, (a, i) => { const [x, y] = pt(a + 1.2, 64); return `<text x="${x}" y="${y}" font-size="8" fill="#ff6fa5" text-anchor="middle">♥${blink(1.8 + i * .2, i * .3, .2)}</text>`; });
+      return s;
+    },
+    bubbles() {
+      const r = rnd(21); let s = `<defs>${rgrad('bu1', [[0, '#fff', .1], [.8, '#8fe3ff', .25], [1, '#fff', .9]])}</defs>` + ring(54, '#bfefff', 2, 'opacity=".6"');
+      s += around(14, (a, i) => { const [x, y] = pt(a + r(), 55 + r() * 12), rr = f(3 + r() * 5), d = f(3 + r() * 3); return `<circle cx="${x}" cy="${y}" r="${rr}" fill="url(#bu1)" stroke="#fff" stroke-width=".6"><animate attributeName="cy" values="${y};${f(y - 6)};${y}" dur="${d}s" repeatCount="indefinite"/></circle>`; });
+      return s;
+    },
     /* ---- a literal spiral galaxy wrapped around the avatar ---- */
     galaxy() {
       const r = rnd(11); let s = `<defs>${rgrad('gxp', [[0, '#ff7ad9', .85], [1, '#ff7ad9', 0]])}${rgrad('gxc', [[0, '#4fd1ff', .8], [1, '#4fd1ff', 0]])}${rgrad('gxv', [[0, '#9b6bff', .8], [1, '#9b6bff', 0]])}${rgrad('gxs', [[0, '#fff'], [.4, '#ffd6f5'], [1, '#7a4fd0']])}${grad('gxe', [[0, '#c9b0ff'], [1, '#6c3fe0']])}</defs>`;
@@ -174,7 +268,9 @@ window.Frames = (() => {
   const META = [
     ['gold', 'Gold crown ring', 80], ['neon', 'Neon tubes', 120], ['nature', 'Enchanted vine', 130], ['pixel', '8-bit pixels', 160], ['ice', 'Frost crystals', 150], ['cyber', 'Circuit board', 180],
     ['fire', 'Inferno', 200], ['ocean', 'Ocean waves', 220], ['sakura', 'Sakura branch', 240], ['galaxy', 'Spiral galaxy', 260], ['lightning', 'Thunder storm', 300], ['glitch', 'Glitch', 320],
-    ['angel', 'Angel wings', 350], ['demon', 'Demon horns', 350], ['rainbow', 'Rainbow', 400], ['royal', 'Royal crown', 500], ['nixe', 'MyBadNixe (exclusive)', -1]
+    ['angel', 'Angel wings', 350], ['demon', 'Demon horns', 350], ['rainbow', 'Rainbow', 400], ['royal', 'Royal crown', 500],
+    ['bubbles', 'Soap bubbles', 180], ['candy', 'Candy cane', 200], ['kitty', 'Kitty ears', 210], ['hearts', 'Ring of hearts', 230], ['matrix', 'Digital rain', 240], ['toxic', 'Toxic slime', 270], ['aurora', 'Aurora ribbons', 280], ['gears', 'Clockwork gears', 290], ['crystal', 'Amethyst shards', 310], ['lava', 'Molten lava', 330], ['sunburst', 'Sunburst', 360], ['halo', 'Golden halo', 380], ['dragon', 'Dragon scales', 420], ['rune', 'Rune circle', 450], ['void', 'Event horizon', 480],
+    ['nixe', 'MyBadNixe (exclusive)', -1]
   ];
   const cache = {};
   return {

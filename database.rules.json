@@ -4,21 +4,70 @@
     ".write": false,
     "lb": {
       ".read": true,
-      ".indexOn": ["x"],
+      ".indexOn": [
+        "x"
+      ],
       "$uid": {
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.hasChildren(['n','l','x','u'])",
-        "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 14" },
-        "l": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000" },
-        "x": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
-        "b": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
-        "r": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
-        "m": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
-        "a": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
-        "e": { ".validate": "newData.isString() && newData.val().length <= 8" },
-        "f": { ".validate": "newData.isString() && newData.val().length <= 30" },
-        "u": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        "n": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 14"
+        },
+        "l": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000"
+        },
+        "x": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+        },
+        "b": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+        },
+        "r": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+        },
+        "m": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+        },
+        "a": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+        },
+        "e": {
+          ".validate": "newData.isString() && newData.val().length <= 8"
+        },
+        "f": {
+          ".validate": "newData.isString() && newData.val().length <= 30"
+        },
+        "u": {
+          ".validate": "newData.isNumber()"
+        },
+        "t": {
+          ".validate": "newData.isString() && newData.val().length <= 30"
+        },
+        "o": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "bd": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+        },
+        "s": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+        },
+        "q": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+        },
+        "p": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "pic": {
+      ".read": true,
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.isString() && newData.val().length <= 30000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)"
       }
     }
   }

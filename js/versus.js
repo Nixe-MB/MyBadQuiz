@@ -16,12 +16,13 @@ const PU = {
   heal: ['❤️', 'Heal', 'Restores one team heart']
 };
 PU.jumpscare = ['😱', 'Jumpscare', 'Sends a full-screen picture to everyone else']; PU.flashbang = ['💥', 'Flashbang', 'Flashbangs everyone else']; PU.adstorm = ['📢', 'Ad storm', 'Spams everyone else with pop-up ads']; PU.dizzy = ['🌀', 'Dizzy', 'Makes everyone else wobble for 8 seconds'];
-const SAB = ['jumpscare', 'flashbang', 'adstorm', 'dizzy'];
-const POOL = { race: ['double', 'shield', 'freeze', 'steal', 'fifty', ...SAB], raid: ['double', 'shield', 'heal', 'fifty'] }; POOL.chaos = POOL.race;
+PU.peek = ['🔍', 'Peek', 'Highlights the right answer for 2 seconds']; PU.bonus = ['💰', 'Bonus', 'Instantly gives you 50 points']; PU.blur = ['🌫️', 'Fog', 'Blurs everyone else\'s screen for 6 seconds']; PU.mirror = ['🪞', 'Mirror', 'Flips everyone else\'s screen for 8 seconds'];
+const SAB = ['jumpscare', 'flashbang', 'adstorm', 'dizzy', 'blur', 'mirror'];
+const POOL = { race: ['double', 'shield', 'freeze', 'steal', 'fifty', 'peek', 'bonus', ...SAB], raid: ['double', 'shield', 'heal', 'fifty', 'peek'] }; POOL.chaos = POOL.race;
 const KEYS = ['q', 'w', 'e'];
 /* everything that arrives from another player is untrusted: coerce it before it can reach innerHTML */
 const nz = (v, max = 1e6) => { v = Number(v); return Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : 0; };
-const MODES = ['race', 'raid', 'chaos'], PUS = ['off', 'classic', 'chaos'], LVLS = ['mild', 'normal', 'insane'], FXK = ['freeze', 'steal', 'scare', 'flash', 'ads', 'dizzy', 'loot', 'blocked'];
+const MODES = ['race', 'raid', 'chaos'], PUS = ['off', 'classic', 'chaos'], LVLS = ['mild', 'normal', 'insane'], FXK = ['freeze', 'steal', 'scare', 'flash', 'ads', 'dizzy', 'loot', 'blocked', 'blur', 'mirror'];
 const cleanCfg = c => {
   const d = defCfg(); c = c && typeof c === 'object' ? c : {};
   const known = new Set(SUBJ.map(s => s.id));
@@ -72,7 +73,7 @@ QB.versus = function () {
 /* ---------- state helpers ---------- */
 const newPlayer = (id, name, av, k) => ({ id, name: String(name || 'Player').slice(0, 14), av: QB.cleanAvatar(av || { k: 'e', v: FALLBACK[k % 6] }), i: 0, score: 0, correct: 0, wrong: 0, dmg: 0, heal: 0, done: false, hold: 0 });
 const rst = p => Object.assign(p, { i: 0, score: 0, correct: 0, wrong: 0, dmg: 0, heal: 0, done: false, hold: 0 });
-const defCfg = () => ({ mode: 'race', sids: SUBJ.map(s => s.id), n: 10, pu: 'classic', puOn: { double: 1, shield: 1, freeze: 1, steal: 1, fifty: 1, heal: 1, jumpscare: 1, flashbang: 1, adstorm: 1, dizzy: 1 }, timer: 0, speed: 1, boss: 0, scare: 1, chaos: { lvl: 'normal', wobble: 1, flash: 1, faces: 1, ads: 1 } });
+const defCfg = () => ({ mode: 'race', sids: SUBJ.map(s => s.id), n: 10, pu: 'classic', puOn: { double: 1, shield: 1, freeze: 1, steal: 1, fifty: 1, heal: 1, jumpscare: 1, flashbang: 1, adstorm: 1, dizzy: 1, peek: 1, bonus: 1, blur: 1, mirror: 1 }, timer: 0, speed: 1, boss: 0, scare: 1, chaos: { lvl: 'normal', wobble: 1, flash: 1, faces: 1, ads: 1 } });
 const sendTo = (id, m) => { if (!R) return; if (R.host) { if (id === R.id) onFx(m); else R.link.send(id, m); } else R.link.send(R.hostId, { t: 'to', to: id, m }); };
 
 /* ---------- host ---------- */
@@ -290,6 +291,9 @@ async function usePU(i, forceKey) {
   if ((k === 'freeze' || k === 'steal') && !rival()) return toast('No rival to target yet.');
   if (SAB.includes(k) && !others().length) return toast('Nobody else is here to bother.');
   if (k === 'fifty') { if (G.picked != null) return; const q = G.list[G.i], wrong = q.ord.map((oi, p) => oi === q.a ? -1 : p).filter(p => p >= 0 && !G.gone.includes(p)); if (wrong.length < 2) return; G.gone = shuf(wrong).slice(0, 2); G.gone.forEach(p => { const b = $('#rq').querySelector(`.opt[data-p="${p}"]`); if (b) b.classList.add('gone'); }); }
+  else if (k === 'peek') { if (G.picked != null) return; const q = G.list[G.i], b = $('#rq').querySelector(`.opt[data-p="${q.ord.indexOf(q.a)}"]`); if (b) { b.classList.add('peek'); setTimeout(() => b.classList.remove('peek'), 2000); } }
+  else if (k === 'bonus') { G.score += 50; toast('💰 +50 points!'); }
+  else if (k === 'blur') { sendAll({ t: 'fx', k: 'blur' }); toast('🌫️ Fog sent!'); } else if (k === 'mirror') { sendAll({ t: 'fx', k: 'mirror' }); toast('🪞 Mirror sent!'); }
   else if (k === 'double') { G.dbl = true; } else if (k === 'shield') { G.shield = true; } else if (k === 'heal') { G.heal++; }
   else if (k === 'freeze') sendTo(rival(), { t: 'fx', k: 'freeze', from: R.id });
   else if (k === 'steal') sendTo(rival(), { t: 'fx', k: 'steal', from: R.id });
@@ -302,10 +306,10 @@ async function usePU(i, forceKey) {
 }
 function onFx(m) {
   const G = R && R.g; if (!G) return;
-  if (['scare', 'flash', 'ads', 'dizzy'].includes(m.k)) {
+  if (['scare', 'flash', 'ads', 'dizzy', 'blur', 'mirror'].includes(m.k)) {
     if (G.shield) { G.shield = false; toast('🛡️ Your shield blocked a ' + (m.k === 'scare' ? 'jumpscare' : m.k) + '!'); FX.sfx('equip'); sendTo(m.from, { t: 'fx', k: 'blocked', from: R.id }); pusPaint(); return; }
     Chaos.setFaces(Object.values(R.players));
-    if (m.k === 'scare') Chaos.jumpscare(QB.settings().blockPics ? null : m.src); else if (m.k === 'flash') Chaos.flashbang(); else if (m.k === 'ads') Chaos.adStorm(3); else Chaos.wobble(8000, 3);
+    if (m.k === 'scare') Chaos.jumpscare(QB.settings().blockPics ? null : m.src); else if (m.k === 'flash') Chaos.flashbang(); else if (m.k === 'ads') Chaos.adStorm(3); else if (m.k === 'blur' || m.k === 'mirror') { if (!QB.safeMode()) { const cl = m.k === 'blur' ? 'fx-blur' : 'fx-mirror'; document.body.classList.add(cl); setTimeout(() => document.body.classList.remove(cl), m.k === 'blur' ? 6000 : 8000); } } else Chaos.wobble(8000, 3);
     return;
   }
   if (m.k === 'freeze' || m.k === 'steal') {

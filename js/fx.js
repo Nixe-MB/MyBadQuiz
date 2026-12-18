@@ -143,7 +143,13 @@ window.FX = (() => {
   size(); addEventListener('resize', size);
   addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
   const ORBS = [[.18, .22, 380, 0, .9, 1.1, .8, 0], [.82, .3, 340, 1, .7, .8, 1.1, 1.7], [.5, .88, 440, 2, .5, .6, .7, 3.1], [.08, .82, 280, 1, .8, 1.2, .9, 4.4], [.92, .9, 320, 0, .6, .9, 1.3, .8], [.55, .08, 300, 3, .4, .7, .6, 2.4]];
-  const mkp = () => { const h = Math.random() < .5, sg = Math.random() < .5 ? 1 : -1; return { x: Math.round(Math.random() * innerWidth / G) * G, y: Math.round(Math.random() * innerHeight / G) * G, dx: h ? sg : 0, dy: h ? 0 : sg, v: 26 + Math.random() * 34, l: 50 + Math.random() * 70, age: Math.random() * 3, life: 7 + Math.random() * 7 }; };
+  const RAD = G * .5, QP = Math.PI / 2;
+  /* data packets glide along grid lanes; at junctions they ease around a quarter-circle (never a hard snap) and drag a curved, fading trail */
+  const mkp = () => {
+    const h = Math.random() < .5, sg = Math.random() < .5 ? 1 : -1;
+    return { x: h ? Math.random() * innerWidth : Math.round(Math.random() * innerWidth / G) * G, y: h ? Math.round(Math.random() * innerHeight / G) * G : Math.random() * innerHeight,
+      a: h ? (sg > 0 ? 0 : Math.PI) : (sg > 0 ? QP : -QP), turn: 0, cd: Math.random() * 1.5, idx: null, hist: [], v: 26 + Math.random() * 34, l: 70 + Math.random() * 70, age: Math.random() * 3, life: 8 + Math.random() * 8 };
+  };
   const pk = Array.from({ length: 14 }, mkp);
   (function loop(now) {
     requestAnimationFrame(loop);
@@ -158,14 +164,27 @@ window.FX = (() => {
       const g = ax.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, hexA(cols[ci], light ? .17 : .2)); g.addColorStop(1, hexA(cols[ci], 0)); ax.fillStyle = g; ax.fillRect(x - rr, y - rr, rr * 2, rr * 2);
     });
     ax.globalCompositeOperation = 'source-over'; ax.setTransform(K, 0, 0, K, 0, 0); ax.lineWidth = 2.2; ax.lineCap = 'round';
+    const rgb = (() => { const n = parseInt(String(acc).replace('#', '').padEnd(6, '0').slice(0, 6), 16); return (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255); })();
     pk.forEach((p, i) => {
-      p.age += dt; const px = p.x, py = p.y; p.x += p.dx * p.v * dt; p.y += p.dy * p.v * dt;
-      const cross = p.dx ? Math.floor(px / G) !== Math.floor(p.x / G) : Math.floor(py / G) !== Math.floor(p.y / G);
-      if (cross && Math.random() < .28) { p.x = Math.round(p.x / G) * G; p.y = Math.round(p.y / G) * G; const sg = Math.random() < .5 ? 1 : -1; if (p.dx) { p.dx = 0; p.dy = sg; } else { p.dy = 0; p.dx = sg; } }
+      p.age += dt; p.cd -= dt; const sp = p.v * dt;
+      if (p.turn) {
+        const dA = Math.sign(p.turn) * Math.min(Math.abs(p.turn), sp / RAD), ch = 2 * RAD * Math.sin(Math.abs(dA) / 2);
+        p.x += Math.cos(p.a + dA / 2) * ch; p.y += Math.sin(p.a + dA / 2) * ch; p.a += dA; p.turn -= dA;
+        if (Math.abs(p.turn) < 1e-5) { p.turn = 0; p.a = Math.round(p.a / QP) * QP; const hz = Math.abs(Math.cos(p.a)) > .5; if (hz) p.y = Math.round(p.y / G) * G; else p.x = Math.round(p.x / G) * G; p.idx = null; p.cd = 1.4; }
+      } else {
+        const cx = Math.round(Math.cos(p.a)), cy = Math.round(Math.sin(p.a)); p.x += cx * sp; p.y += cy * sp;
+        const along = cx ? p.x : p.y, k = Math.floor((along + (cx || cy) * RAD) / G);
+        if (p.idx !== null && k !== p.idx && p.cd <= 0 && Math.random() < .32) p.turn = (Math.random() < .5 ? 1 : -1) * QP;
+        p.idx = k;
+      }
+      const last = p.hist[p.hist.length - 1];
+      if (!last || Math.hypot(p.x - last.x, p.y - last.y) >= 3) { p.hist.push({ x: p.x, y: p.y }); const mx = Math.ceil(p.l / 3); if (p.hist.length > mx) p.hist.splice(0, p.hist.length - mx); }
       if (p.age > p.life || p.x < -90 || p.x > innerWidth + 90 || p.y < -90 || p.y > innerHeight + 90) { pk[i] = mkp(); pk[i].age = 0; return; }
-      const a = Math.min(p.age, p.life - p.age, 1.2) / 1.2 * (light ? .5 : .65), tl = p.l, g = ax.createLinearGradient(p.x - p.dx * tl, p.y - p.dy * tl, p.x, p.y);
-      g.addColorStop(0, hexA(acc, 0)); g.addColorStop(1, hexA(acc, a)); ax.strokeStyle = g; ax.beginPath(); ax.moveTo(p.x - p.dx * tl, p.y - p.dy * tl); ax.lineTo(p.x, p.y); ax.stroke();
-      ax.fillStyle = hexA(acc, Math.min(1, a * 1.5)); ax.beginPath(); ax.arc(p.x, p.y, 2.4, 0, 6.3); ax.fill();
+      const a = Math.min(p.age, p.life - p.age, 1.2) / 1.2 * (light ? .5 : .65), n = p.hist.length;
+      for (let j = 1; j < n; j++) { const t = j / n; ax.strokeStyle = `rgba(${rgb},${(a * Math.pow(t, 1.4)).toFixed(3)})`; ax.lineWidth = 1 + 1.5 * t; ax.beginPath(); ax.moveTo(p.hist[j - 1].x, p.hist[j - 1].y); ax.lineTo(p.hist[j].x, p.hist[j].y); ax.stroke(); }
+      if (n) { ax.strokeStyle = `rgba(${rgb},${(a * .9).toFixed(3)})`; ax.lineWidth = 2.5; ax.beginPath(); ax.moveTo(p.hist[n - 1].x, p.hist[n - 1].y); ax.lineTo(p.x, p.y); ax.stroke(); }
+      const gl = ax.createRadialGradient(p.x, p.y, 0, p.x, p.y, 9); gl.addColorStop(0, `rgba(${rgb},${Math.min(1, a * 1.6).toFixed(3)})`); gl.addColorStop(1, `rgba(${rgb},0)`); ax.fillStyle = gl; ax.beginPath(); ax.arc(p.x, p.y, 9, 0, 6.3); ax.fill();
+      ax.fillStyle = `rgba(${rgb},${Math.min(1, a * 1.8).toFixed(3)})`; ax.beginPath(); ax.arc(p.x, p.y, 2.2, 0, 6.3); ax.fill();
     });
   })(performance.now());
   return {

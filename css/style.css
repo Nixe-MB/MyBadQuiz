@@ -582,3 +582,13 @@ nav button[hidden]{display:none}
 html[data-dys="1"] body{font-family:"Lexend","Atkinson Hyperlegible","Verdana","Comic Sans MS",sans-serif;letter-spacing:.04em;word-spacing:.14em;line-height:1.75}
 html[data-hc="1"]{--bg:#000;--bg2:#000;--card:#050505;--bd:#fff;--mut:#e8e8e8;--tx:#fff}html[data-hc="1"] .card,html[data-hc="1"] .opt,html[data-hc="1"] .panel{border-width:2px;background:#000}html[data-hc="1"] body{background-image:none}
 html[data-big="1"] .opt{font-size:1.25rem;padding:18px 18px}html[data-big="1"] .qcard h2{font-size:1.7rem;line-height:1.35}
+
+/* ================= v2.3 ================= */
+.shipv{flex:none;margin:0 6px 0 2px;overflow:visible;transition:transform .3s}.qrow:hover .shipv{transform:translateY(-3px) scale(1.12)}
+.qimg{background:#fff;padding:6px;max-height:300px}
+.bodew{margin:10px 0}.bodesvg{width:100%;max-width:760px;height:auto;background:#fff;border-radius:12px;border:1px solid var(--bd)}
+.subtabs{flex-wrap:wrap}
+.shoppg .sheet>h2{display:none}
+.subtabs{border-radius:20px}
+nav{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 26px),transparent 100%)}
+.fr{display:flex;align-items:center;gap:12px;margin:8px 0;flex-wrap:wrap}.fr b{min-width:150px}.fr .mini{flex:1;min-width:120px;margin:0}

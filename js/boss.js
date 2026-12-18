@@ -24,11 +24,11 @@ const ROAM = [
   { id: 'dean', name: 'The Dean', icon: '🎩', art: 'wizard', col: '#ffd166', mods: { wobble: 1, glitch: 1, accel: 1, fog: 1, rush: 1 }, hp: 40, blurb: 'Five mechanics. 40 health. The hardest boss in the arena.' },
   { id: 'final', name: 'The Final Exam', icon: '📝', art: 'skull', col: '#ff4d6d', mods: { wobble: 1, glitch: 1, accel: 1, fog: 1 }, hp: 30, blurb: 'Every mechanic at once. 30 health. Good luck.' }
 ];
-const SUB_MODS = { 'ddc-finals': { accel: 1, glitch: 1 }, 'fmss-finals': { fog: 1, wobble: 1 }, 'csa-finals': { accel: 1 }, 'lcd-finals': { glitch: 1, wobble: 1 }, cad: { wobble: 1 }, solidedge: { fog: 1 }, csa: {}, lcd: { glitch: 1 }, ddc: { accel: 1 }, fmss: { fog: 1 }, econ: { wobble: 1 }, fcs: { wobble: 1, glitch: 1 } };
+const SUB_MODS = { 'ddc-finals': { accel: 1, glitch: 1 }, 'fmss-finals': { fog: 1, wobble: 1 }, 'csa-finals': { accel: 1 }, 'fcs-finals': { glitch: 1, rush: 1 }, 'econ-finals': { accel: 1, fog: 1 }, 'lcd-finals': { glitch: 1, wobble: 1 }, cad: { wobble: 1 }, solidedge: { fog: 1 }, csa: {}, lcd: { glitch: 1 }, ddc: { accel: 1 }, fmss: { fog: 1 }, econ: { wobble: 1 }, fcs: { wobble: 1, glitch: 1 } };
 const TAG = { wobble: '〰 Wobble', glitch: '⚡ Glitch', accel: '🔥 Accelerate', fog: '🌫 Fog', rush: '⏩ Rush' };
 const ARTS = ['eye', 'kraken', 'golem', 'drake', 'robot', 'ghost', 'skull', 'hive', 'wizard', 'serpent', 'crystal', 'spider', 'bat'];
 const artFor = id => ARTS[[...String(id)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % ARTS.length];
-const SUB_ART = { 'ddc-finals': 'ghost', 'fmss-finals': 'eye', 'csa-finals': 'robot', 'lcd-finals': 'golem', cad: 'drake', solidedge: 'kraken', csa: 'robot', lcd: 'golem', ddc: 'ghost', fmss: 'eye', econ: 'kraken', fcs: 'skull' };
+const SUB_ART = { 'ddc-finals': 'ghost', 'fmss-finals': 'eye', 'csa-finals': 'robot', 'fcs-finals': 'serpent', 'econ-finals': 'bat', 'lcd-finals': 'golem', cad: 'drake', solidedge: 'kraken', csa: 'robot', lcd: 'golem', ddc: 'ghost', fmss: 'eye', econ: 'kraken', fcs: 'skull' };
 const subBoss = s => ({ ...(s.boss || { name: 'Final Boss', icon: '👹' }), mods: (s.boss && s.boss.mods) || SUB_MODS[s.id] || {}, art: (s.boss && s.boss.art) || SUB_ART[s.id] || artFor(s.id), col: s.color });
 const bossList = () => [...SUBJ.map(s => ({ ...subBoss(s), id: 's-' + s.id, ids: [s.id], blurb: 'Guards ' + s.code + ' (' + s.title + ').', color: s.color })), ...ROAM.map(b => ({ ...b, ids: null, color: b.col })), ...(QB.eventBosses ? QB.eventBosses().map(b => ({ ...b, ids: null, color: b.col })) : [])];
 QB.BOSS_LIST = bossList;

@@ -10,7 +10,7 @@ const SUBJ = (() => {
       if (!Array.isArray(q) || typeof q[0] !== 'string' || !Array.isArray(q[1]) || q[1].length < 2) return false;
       if (!Number.isInteger(q[2]) || q[2] < 0 || q[2] >= q[1].length) return false;
       const k = q[0] + '|' + q[1].join('|'); if (seen.has(k)) return false; seen.add(k); return true;
-    }).map(q => [q[0], q[1], q[2], q[3] || 'See your handout.']);
+    }).map(q => [q[0], q[1], q[2], q[3] || 'See your handout.', ['e', 'm', 'h'].includes(q[4]) ? q[4] : undefined, typeof q[5] === 'string' && /^(images\/|data:image\/)/.test(q[5]) ? q[5] : undefined]);
     const mt = (window.SUBJECT_META || {})[s.id] || {};
     return { ...s, questions, term: s.term || mt.term || '3-1', stage: s.stage || mt.stage || (/-finals$/.test(s.id) ? 'fin' : 'pre') };
   }).filter(s => s.questions.length);
@@ -65,12 +65,12 @@ const BADGES = {
   c1000: ['🐉', 'Legend', 'Answer 1000 questions'], lvl15: ['🌌', 'Mythic', 'Reach level 15'], lvl20: ['🪐', 'Ascended', 'Reach level 20'],
   scholar100: ['📖', 'Bookworm', 'Master 100 questions'], scholar200: ['🧬', 'Mastermind', 'Master 200 questions'],
   rich: ['💰', 'Treasure hunter', 'Hold 500 coins at once'], shopper: ['🛍️', 'Shopper', 'Buy your first shop item'], hoarder: ['🎒', 'Hoarder', 'Own 6 shop items'],
-  planner: ['📝', 'Planner', 'Set an exam date'], rush: ['⚔️', 'Boss rusher', 'Clear a 3-boss Boss Rush'], chal: ['🤝', 'Challenger', 'Finish a friend challenge'], mock: ['🎓', 'Exam ready', 'Score 75%+ on a Mock exam (20+ questions)'], srs20: ['🔁', 'Spaced pro', 'Answer 20 due review questions correctly'],
+  planner: ['📝', 'Planner', 'Set an exam date'], bode: ['📈', 'Bode builder', 'Draw a Bode plot in the Toolbox'], econcalc: ['💹', 'Cost analyst', 'Use the B/C or Replacement calculator'], finfin: ['🎯', 'Finals finisher', 'Take a quiz in every Finals subject'], pictures: ['🖼️', 'Picture perfect', 'Score 100% on a quiz with picture questions'], rush: ['⚔️', 'Boss rusher', 'Clear a 3-boss Boss Rush'], chal: ['🤝', 'Challenger', 'Finish a friend challenge'], mock: ['🎓', 'Exam ready', 'Score 75%+ on a Mock exam (20+ questions)'], srs20: ['🔁', 'Spaced pro', 'Answer 20 due review questions correctly'],
   backup: ['💾', 'Safe & sound', 'Export a backup'], social: ['👥', 'Friendly', 'Add a friend from Ranks'], reacted: ['👏', 'Supportive', 'React to someone\'s profile'], showcase: ['🏅', 'Showoff', 'Pin 3 badges to your profile'], login7: ['📅', 'Regular', 'Claim 7 login calendar days'], festive: ['❄️', 'Festive', 'Finish 3 quizzes during Winter Festival'], spooky: ['🎃', 'Spooky', 'Finish 3 quizzes during Spooky Season'], cupid: ['💘', 'Cupid', 'Finish 3 quizzes during Love Week'], millionaire: ['💰', 'Millionaire', 'Reach the top of the Millionaire ladder'], scrambler: ['🔤', 'Unscrambled', 'Get a perfect Word Scramble'], hunter: ['🏹', 'Hunter', 'Defeat 5 different bosses'], boss10: ['🗡️', 'Boss collector', 'Defeat 10 different bosses'],
   gamer: ['🎮', 'Gamer', 'Play 10 mini-games'], blitz: ['⚡', 'Blitz master', 'Score 20+ in True/False Blitz'], memory: ['🃏', 'Sharp memory', 'Clear Memory Match in 14 moves or less'], spinner: ['🎰', 'Spin to win', 'Take a daily spin'],
   scribe: ['✍️', 'Scribe', 'Write 3 study notes'], toolsmith: ['🧰', 'Toolsmith', 'Use 3 different Toolbox calculators'], fashion: ['👗', 'Fashionista', 'Own 5 avatar frames'], focus: ['🍅', 'Deep focus', 'Finish a 25-minute Focus session'], chest: ['🎁', 'Lucky', 'Open a Lucky Chest'], boosted: ['🚀', 'Boosted', 'Use a Double XP boost']
 };
-const BTIER = { rush: 'e', chal: 'r', mock: 'e', srs20: 'r', backup: 'c', social: 'c', showcase: 'r', login7: 'r', millionaire: 'l', scrambler: 'r', festive: 'e', spooky: 'e', cupid: 'e', hunter: 'r', boss10: 'e', gamer: 'r', blitz: 'e', memory: 'e', scribe: 'r', toolsmith: 'r', fashion: 'e', c500: 'r', acc: 'r', streak20: 'r', scholar: 'r', week: 'r', flawless: 'r', ultimate: 'r', preAce: 'r', finalsAce: 'e', semester: 'r', marathon: 'r', hat: 'r', fort: 'e', scholar100: 'e', champion: 'e', master: 'e', lvl10: 'e', month: 'l', c1000: 'l', lvl15: 'l', lvl20: 'l', scholar200: 'l', rich: 'e' };
+const BTIER = { bode: 'r', econcalc: 'r', finfin: 'e', pictures: 'r', rush: 'e', chal: 'r', mock: 'e', srs20: 'r', backup: 'c', social: 'c', showcase: 'r', login7: 'r', millionaire: 'l', scrambler: 'r', festive: 'e', spooky: 'e', cupid: 'e', hunter: 'r', boss10: 'e', gamer: 'r', blitz: 'e', memory: 'e', scribe: 'r', toolsmith: 'r', fashion: 'e', c500: 'r', acc: 'r', streak20: 'r', scholar: 'r', week: 'r', flawless: 'r', ultimate: 'r', preAce: 'r', finalsAce: 'e', semester: 'r', marathon: 'r', hat: 'r', fort: 'e', scholar100: 'e', champion: 'e', master: 'e', lvl10: 'e', month: 'l', c1000: 'l', lvl15: 'l', lvl20: 'l', scholar200: 'l', rich: 'e' };
 const stats = () => store.get('qb_stats', { t: 0, c: 0, d: {} });
 function checkBadges() {
   const st = stats(), p = prog(), h = new Date().getHours(), m = mas(), ds = dayStreak();
@@ -84,6 +84,7 @@ function checkBadges() {
   if (store.get('qb_gcount', 0) >= 10) award('gamer'); if (store.get('qb_notes', []).length >= 3) award('scribe'); if (Object.keys(store.get('qb_toolsused', {})).length >= 3) award('toolsmith');
   if (SUBJ.some(s => s.questions.every(q => mlevel(m[q[0]]) === 3))) award('master');
   const hh = hist(); if (SUBJ.length && SUBJ.every(s => hh.some(x => x.sid === s.id))) award('explorer');
+  { const fin = SUBJ.filter(s => s.stage === 'fin'); if (fin.length && fin.every(s => hh.some(x => x.sid === s.id))) award('finfin'); }
   if ((window.TERMS || []).some(t => { const ss = SUBJ.filter(s => s.term === t.id); return ss.length > 1 && ss.every(s => hh.some(x => x.sid === s.id)); })) award('semester');
   const mk = Math.floor(masteredCount() / 10), mr = store.get('qb_mrew', 0); if (mk > mr) { store.set('qb_mrew', mk); QB.addCoins(20 * (mk - mr)); toast('🧠 ' + mk * 10 + ' questions mastered! +' + 20 * (mk - mr) + ' coins'); }
 }
@@ -423,7 +424,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 function viewPractice() {
   const pick = new Set(SUBJ.map(s => s.id));
   const paint = () => {
-    app.innerHTML = `<div class="panel"><h2>Practice mode</h2>
+    app.innerHTML = `<section class="hero"><h1>Practice mode</h1><p>Relaxed rounds with instant feedback. Pick your subjects and go.</p></section><div class="panel">
     <p class="sub">No timer, no pressure. Questions keep coming in random order with instant feedback, the handout reference, sound effects and a streak counter. Hints are always one tap away.</p>
     <div class="row" style="border:0"><label>Subjects</label><div class="chips">${subjChips(pick)}</div></div>
     <div class="row"><label>Auto-next<small>Move on after each answer</small></label>${sw('auto', cfg.auto)}</div>
@@ -439,7 +440,7 @@ function viewPractice() {
 function viewCards() {
   const pick = new Set(SUBJ.map(s => s.id)); let saved = false, weakOnly = false;
   const paint = () => {
-    app.innerHTML = `<div class="panel"><h2>Flashcards</h2>
+    app.innerHTML = `<section class="hero"><h1>Flashcards</h1><p>Flip, check, repeat. Missed cards come back until you know them.</p></section><div class="panel">
     <p class="sub">Read the question, flip the card to see the answer and handout reference, then mark whether you knew it. Missed cards can be repeated.</p>
     <div class="row" style="border:0"><label>Subjects</label><div class="chips">${subjChips(pick)}</div></div>
     <div class="row"><label>Saved questions only</label>${sw('sv', saved)}</div>
@@ -708,6 +709,7 @@ function finish() {
     if (Q.mode === 'quiz' && pct === 100 && total >= 5) { award('perfect'); QB.addCoins(30); toast('💯 Perfect score bonus +30 coins'); } if (Q.mode === 'quiz' && pct === 100 && total >= 10 && !Q.usedHelp) award('nohint'); if (Q.mode === 'quiz' && mixed) award('mix');
     if (Q.mode === 'quiz' && total >= 25 && pct >= 80 && secs < 300) award('fast');
     if (Q.mock && pct >= 75 && total >= 20) award('mock');
+    if (pct === 100 && total >= 5 && rows.some(r => r.q && r.q.img)) award('pictures');
     if (won) { award('boss'); if (Q.flawless) award('flawless'); }
     if (boss) { QB.bossRecord(Q.boss, won, Q.score); if (won) QB.ev('bossWin'); QB.addCoins(won ? 40 : 5); }
     if (Q.daily) { const first = store.get('qb_daily', {}).date !== new Date().toDateString(); if (first) { store.set('qb_daily', { date: new Date().toDateString(), score, total }); award('daily'); QB.addCoins(20); } else toast('Daily reward already claimed today. Replays are just practice.'); }

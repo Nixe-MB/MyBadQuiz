@@ -1,4 +1,4 @@
-# MyBadQuiz - Exam Reviewer v2.2
+# MyBadQuiz - Exam Reviewer v2.3
 A new collection of quizzes!
 
 This website is for educational purposes only.
@@ -56,7 +56,7 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **Settings tabs:** General, Online & privacy (leaderboard sharing, Safe mode, jumpscare blocking, block pictures from others).
 - **Game feel:** XP ring and level badge on your avatar, floating +XP numbers, LEVEL UP banner with confetti, streak fire glow on quizzes, cursor sparkle trail.
 
-## New v1.8
+## New v1.8 (review and fixes)
 - **Finals fixed:** CSA Finals and LCD Finals shared an id with CSA and LCD, so their cards, bosses and mastery opened the wrong subject. They now have their own ids (`csa-finals`, `lcd-finals`).
 - **Question banks cleaned at load:** questions with no valid correct answer (4 Solid Edge placeholders) and exact duplicates are skipped automatically, so "undefined" answers can no longer appear.
 - **Multiplayer hardening:** everything received from other players is validated (numbers, settings, question order, power-up messages). Jumpscare/flashbang images are built safely and only accept real image data, never a link chosen by another player. PeerJS now ships in `lib/` (CDN kept as fallback).
@@ -107,6 +107,19 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **Quests tab:** a monthly **login calendar** and **weekly XP goals**.
 - **Settings → Access & data:** dyslexia-friendly text, high contrast, large answers, 5 sound packs, hide tabs you do not use, **backup export/import**, an offline badge and an install button.
 - **Badges:** 71 total.
+
+## New v2.3
+- **2 new Finals cards:** **FCS Finals** (IT2001 frequency analysis: Bode plots, first/second-order responses, Barkhausen, margins; 78 questions) and **Engineering Economics Finals** (IT2007 replacement analysis, inflation, benefit/cost of public projects; 77 questions). 82 of the 155 questions are **picture questions**: formulas, Bode plots, block diagrams, response curves, tables and supply/demand sketches (46 SVG files in `images/`).
+- **Computer-Aided Drafting is now a Finals card** (it joins the Solid Edge certification). Stage is set in `data/terms.js`.
+- **Ships are visible in the Shop:** every ship skin shows a live preview with its flame. 5 new ships (17 total).
+- **Smoother background:** the moving lines now ease around corners on quarter-circle arcs and drag a curved, fading trail, so nothing snaps from vertical to horizontal anymore.
+- **New Tools:** Bode plot drawer (draws the asymptotic and exact curves for any K, zeros, poles and integrators), Control calculator (τ, ωn, ζ, POS, ts, Mr, PM), Benefit/Cost ratio (with the two handout examples), Replacement analysis (EUAC and PW, with the pressure tank and conveyor examples) and a Finals formula sheet. Results match the handout numbers (1.34, 1.41, −209,436 / −189,624, ₱545,550 / ₱586,260).
+- **Study hub:** a Finals readiness panel ranks your Finals subjects, weakest first.
+- **More:** 3 new profile titles and 4 new badges (Bode builder, Cost analyst, Finals finisher, Picture perfect).
+- **Bug fixes:** the question loader was dropping the optional difficulty tag and picture fields (fixed, so Easy/Medium/Hard tags and pictures now work for every card); inconsistent page headers (Practice, Flashcards and Shop now match the other tabs); the tab bar fades at its edges instead of clipping; the tool sub-tab bar no longer turns into an odd pill when it wraps.
+
+
+
 
 ## What's inside
 

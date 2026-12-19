@@ -96,14 +96,14 @@ const F = (id, label, val = '', extra = '') => `<label class="tf"><span>${label}
 const fmtN = n => n === null || !isFinite(n) ? '–' : Math.abs(n) >= 1e6 || (Math.abs(n) < 1e-3 && n !== 0) ? n.toExponential(3) : String(+n.toFixed(4));
 const TOOLS = {
   base: ['🔢 Number bases', box => {
-    box.innerHTML = `<div class="two">${F('t10', 'Decimal', '202')}${F('t2', 'Binary', '')}${F('t8', 'Octal', '')}${F('t16', 'Hex', '')}</div><div class="res" id="tbr"></div>`;
+    box.innerHTML = `<div class="two">${F('t10', 'Decimal', '202')}${F('t2', 'Binary', '')}${F('t8', 'Octal', '')}${F('t16', 'Hex', '')}</div><div class="tres" id="tbr"></div>`;
     const set = (v, from) => { const ids = { 10: 't10', 2: 't2', 8: 't8', 16: 't16' }; Object.entries(ids).forEach(([b, id]) => { if (+b !== from) $('#' + id).value = v === null ? '' : v.toString(+b).toUpperCase(); });
       $('#tbr').innerHTML = v === null ? '' : `<div>8-bit two's complement: <b>${v >= -128 && v <= 255 ? ((v & 255).toString(2).padStart(8, '0')) : 'out of range'}</b></div><div>ASCII: <b>${v >= 32 && v < 127 ? esc(String.fromCharCode(v)) : '–'}</b></div><div>Bits needed: <b>${v < 0 ? '–' : Math.max(1, v.toString(2).length)}</b></div>`; };
     [[10, 't10'], [2, 't2'], [8, 't8'], [16, 't16']].forEach(([b, id]) => $('#' + id).oninput = e => { const s = e.target.value.trim(); const v = s && new RegExp('^-?[' + '0123456789ABCDEF'.slice(0, b) + ']+$', 'i').test(s) ? parseInt(s, b) : null; set(v, b); });
     $('#t10').oninput({ target: $('#t10') });
   }],
   logic: ['🔣 Truth table', box => {
-    box.innerHTML = `${F('tx', 'Expression (A–D, ! NOT, & AND, | OR, ^ XOR, parentheses)', 'A & !B | C')}<div class="res" id="tlr"></div>`;
+    box.innerHTML = `${F('tx', 'Expression (A–D, ! NOT, & AND, | OR, ^ XOR, parentheses)', 'A & !B | C')}<div class="tres" id="tlr"></div>`;
     const parse = src => { const t = src.replace(/\s+/g, '').toUpperCase().match(/[A-D]|[!&|^()01]/g) || []; if (t.join('') !== src.replace(/\s+/g, '').toUpperCase()) throw 0; let p = 0;
       const or = () => { let l = xor(); while (t[p] === '|') { p++; const r = xor(), a = l; l = e => a(e) | r(e); } return l; }, xor = () => { let l = and(); while (t[p] === '^') { p++; const r = and(), a = l; l = e => a(e) ^ r(e); } return l; },
         and = () => { let l = not(); while (t[p] === '&') { p++; const r = not(), a = l; l = e => a(e) & r(e); } return l; }, not = () => { if (t[p] === '!') { p++; const a = not(); return e => 1 - a(e); } return atom(); },
@@ -114,7 +114,7 @@ const TOOLS = {
     $('#tx').oninput = run; run();
   }],
   subnet: ['🌐 IP subnet', box => {
-    box.innerHTML = `${F('ti', 'IPv4 address / prefix', '192.168.10.37/26')}<div class="res" id="tsr"></div>`;
+    box.innerHTML = `${F('ti', 'IPv4 address / prefix', '192.168.10.37/26')}<div class="tres" id="tsr"></div>`;
     const ip2n = s => { const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s); return m && m.slice(1).every(x => +x < 256) ? (((+m[1] << 24) >>> 0) + (+m[2] << 16) + (+m[3] << 8) + +m[4]) >>> 0 : null; }, n2ip = n => [n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255].join('.');
     const run = () => { const m = /^\s*([\d.]+)\s*\/\s*(\d{1,2})\s*$/.exec($('#ti').value), a = m && ip2n(m[1]), pre = m && +m[2]; if (a === null || !m || pre > 32) { $('#tsr').innerHTML = '<div class="bad">Enter something like 192.168.1.10/24</div>'; return; }
       const mask = pre ? (0xFFFFFFFF << (32 - pre)) >>> 0 : 0, net = (a & mask) >>> 0, bc = (net | ~mask) >>> 0, hosts = pre >= 31 ? (pre === 32 ? 1 : 2) : Math.pow(2, 32 - pre) - 2, f = a >>> 24, cls = f < 128 ? 'A' : f < 192 ? 'B' : f < 224 ? 'C' : f < 240 ? 'D' : 'E';
@@ -122,7 +122,7 @@ const TOOLS = {
     $('#ti').oninput = run; run();
   }],
   ohm: ['⚡ Ohm\'s law', box => {
-    box.innerHTML = `<p class="sub">Fill in any two values, the rest are calculated.</p><div class="two">${F('ov', 'Voltage V (volts)')}${F('oi', 'Current I (amps)')}${F('or', 'Resistance R (ohms)')}${F('op', 'Power P (watts)')}</div><div class="acts" style="justify-content:flex-start"><button class="btn" id="oc">Calculate</button><button class="btn ghost" id="ox">Clear</button></div><div class="res" id="orr"></div>`;
+    box.innerHTML = `<p class="sub">Fill in any two values, the rest are calculated.</p><div class="two">${F('ov', 'Voltage V (volts)')}${F('oi', 'Current I (amps)')}${F('or', 'Resistance R (ohms)')}${F('op', 'Power P (watts)')}</div><div class="acts" style="justify-content:flex-start"><button class="btn" id="oc">Calculate</button><button class="btn ghost" id="ox">Clear</button></div><div class="tres" id="orr"></div>`;
     $('#ox').onclick = () => { ['ov', 'oi', 'or', 'op'].forEach(i => $('#' + i).value = ''); $('#orr').innerHTML = ''; };
     $('#oc').onclick = () => { let [V, I, R, P] = ['ov', 'oi', 'or', 'op'].map(i => num($('#' + i).value)); const have = [V, I, R, P].filter(x => x !== null).length; if (have < 2) { $('#orr').innerHTML = '<div class="bad">Enter at least two values.</div>'; return; }
       for (let k = 0; k < 3; k++) { if (V === null && I !== null && R !== null) V = I * R; if (V === null && P !== null && I !== null && I) V = P / I; if (V === null && P !== null && R !== null) V = Math.sqrt(P * R); if (I === null && V !== null && R) I = V / R; if (I === null && P !== null && V) I = P / V; if (I === null && P !== null && R) I = Math.sqrt(P / R); if (R === null && V !== null && I) R = V / I; if (R === null && V !== null && P) R = V * V / P; if (R === null && P !== null && I) R = P / (I * I); if (P === null && V !== null && I !== null) P = V * I; }
@@ -131,24 +131,24 @@ const TOOLS = {
   resistor: ['🎨 Resistor colors', box => {
     const C = ['Black', 'Brown', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet', 'Grey', 'White'], hex = ['#111', '#7a4a21', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#9e9e9e', '#fff'];
     const sel = (id, opts) => `<label class="tf"><span>${id[1]}</span><select class="search" id="${id[0]}">${opts}</select></label>`, dig = C.map((c, i) => `<option value="${i}">${c} (${i})</option>`).join(''), mul = C.map((c, i) => `<option value="${i}">${c} (×10^${i})</option>`).join('') + '<option value="-1">Gold (×0.1)</option><option value="-2">Silver (×0.01)</option>', tol = '<option value="5">Gold ±5%</option><option value="10">Silver ±10%</option><option value="1">Brown ±1%</option><option value="2">Red ±2%</option>';
-    box.innerHTML = `<div class="two">${sel(['rb1', 'Band 1'], dig)}${sel(['rb2', 'Band 2'], dig)}${sel(['rb3', 'Multiplier'], mul)}${sel(['rb4', 'Tolerance'], tol)}</div><div class="res" id="rr"></div>`; $('#rb1').value = 1; $('#rb3').value = 2;
+    box.innerHTML = `<div class="two">${sel(['rb1', 'Band 1'], dig)}${sel(['rb2', 'Band 2'], dig)}${sel(['rb3', 'Multiplier'], mul)}${sel(['rb4', 'Tolerance'], tol)}</div><div class="tres" id="rr"></div>`; $('#rb1').value = 1; $('#rb3').value = 2;
     const run = () => { const v = (+$('#rb1').value * 10 + +$('#rb2').value) * Math.pow(10, +$('#rb3').value), u = v >= 1e6 ? (v / 1e6) + ' MΩ' : v >= 1e3 ? (v / 1e3) + ' kΩ' : +v.toFixed(2) + ' Ω'; $('#rr').innerHTML = `<div class="resis">${[rb1, rb2].map(e => `<i style="background:${hex[e.value]}"></i>`).join('')}<i style="background:${+rb3.value >= 0 ? hex[rb3.value] : (+rb3.value === -1 ? '#d4af37' : '#c0c0c0')}"></i><i style="background:${{ 5: '#d4af37', 10: '#c0c0c0', 1: '#7a4a21', 2: '#e53935' }[$('#rb4').value]}"></i></div><div>Value: <b>${u}</b> ±${$('#rb4').value}%</div>`; };
     const rb1 = $('#rb1'), rb2 = $('#rb2'), rb3 = $('#rb3'); ['rb1', 'rb2', 'rb3', 'rb4'].forEach(i => $('#' + i).onchange = run); run();
   }],
   transfer: ['📡 Transfer time', box => {
-    box.innerHTML = `<div class="two">${F('fs', 'File size', '700')}<label class="tf"><span>Unit</span><select class="search" id="fu"><option value="1">B</option><option value="1024">KB</option><option value="1048576" selected>MB</option><option value="1073741824">GB</option><option value="1099511627776">TB</option></select></label>${F('sp', 'Link speed', '50')}<label class="tf"><span>Unit</span><select class="search" id="su"><option value="1">bps</option><option value="1000">Kbps</option><option value="1000000" selected>Mbps</option><option value="1000000000">Gbps</option></select></label></div><div class="res" id="fr"></div>`;
+    box.innerHTML = `<div class="two">${F('fs', 'File size', '700')}<label class="tf"><span>Unit</span><select class="search" id="fu"><option value="1">B</option><option value="1024">KB</option><option value="1048576" selected>MB</option><option value="1073741824">GB</option><option value="1099511627776">TB</option></select></label>${F('sp', 'Link speed', '50')}<label class="tf"><span>Unit</span><select class="search" id="su"><option value="1">bps</option><option value="1000">Kbps</option><option value="1000000" selected>Mbps</option><option value="1000000000">Gbps</option></select></label></div><div class="tres" id="fr"></div>`;
     const run = () => { const b = num($('#fs').value) * $('#fu').value * 8, s = num($('#sp').value) * $('#su').value; if (!(b >= 0) || !(s > 0)) { $('#fr').innerHTML = '<div class="bad">Enter a size and a speed.</div>'; return; } const t = b / s, h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = (t % 60).toFixed(t < 10 ? 2 : 0); $('#fr').innerHTML = `<div>Bits to send: <b>${b.toLocaleString()}</b></div><div>Time: <b>${h ? h + ' h ' : ''}${m || h ? m + ' min ' : ''}${sec} s</b></div><div>Speed in bytes: <b>${fmtN(s / 8 / 1048576)} MB/s</b></div>`; };
     ['fs', 'fu', 'sp', 'su'].forEach(i => $('#' + i).oninput = run); run();
   }],
   parity: ['🧮 Parity & checksum', box => {
-    box.innerHTML = `${F('pb', 'Binary data bits', '1011001')}<div class="res" id="pr"></div>`;
+    box.innerHTML = `${F('pb', 'Binary data bits', '1011001')}<div class="tres" id="pr"></div>`;
     const run = () => { const s = $('#pb').value.replace(/\s/g, ''); if (!/^[01]+$/.test(s)) { $('#pr').innerHTML = '<div class="bad">Use only 0 and 1.</div>'; return; } const ones = [...s].filter(c => c === '1').length, ev = ones % 2;
       const bytes = s.match(/.{1,8}/g).map(x => x.padEnd(8, '0')), lrc = bytes.reduce((a, b) => a ^ parseInt(b, 2), 0), sum = bytes.reduce((a, b) => (a + parseInt(b, 2)) & 255, 0);
       $('#pr').innerHTML = `<div>Number of 1s: <b>${ones}</b></div><div>Even parity bit: <b>${ev}</b> → <b>${s}${ev}</b></div><div>Odd parity bit: <b>${1 - ev}</b> → <b>${s}${1 - ev}</b></div><div>LRC (XOR of bytes): <b>${lrc.toString(2).padStart(8, '0')}</b></div><div>8-bit checksum (sum mod 256): <b>${sum.toString(2).padStart(8, '0')}</b> · complement <b>${(~sum & 255).toString(2).padStart(8, '0')}</b></div>`; };
     $('#pb').oninput = run; run();
   }],
   money: ['💹 Interest', box => {
-    box.innerHTML = `<div class="two">${F('mp', 'Principal', '10000')}${F('mr', 'Rate % per year', '6')}${F('my', 'Years', '5')}${F('mn', 'Compounds per year', '12')}</div><div class="res" id="mo"></div>`;
+    box.innerHTML = `<div class="two">${F('mp', 'Principal', '10000')}${F('mr', 'Rate % per year', '6')}${F('my', 'Years', '5')}${F('mn', 'Compounds per year', '12')}</div><div class="tres" id="mo"></div>`;
     const run = () => { const P = num($('#mp').value), r = num($('#mr').value) / 100, y = num($('#my').value), n = num($('#mn').value) || 1; if ([P, r, y].some(x => x === null || isNaN(x))) { $('#mo').innerHTML = '<div class="bad">Enter numbers.</div>'; return; } const simple = P * (1 + r * y), comp = P * Math.pow(1 + r / n, n * y);
       $('#mo').innerHTML = `<div>Simple interest total: <b>${simple.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b></div><div>Compound total: <b>${comp.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b> (gain ${(comp - P).toLocaleString(undefined, { maximumFractionDigits: 2 })})</div><div>Rule of 72: doubles in about <b>${r ? (72 / (r * 100)).toFixed(1) : '–'}</b> years</div>`; };
     ['mp', 'mr', 'my', 'mn'].forEach(i => $('#' + i).oninput = run); run();

@@ -13,7 +13,7 @@ function bode(box) {
   box.innerHTML = `<p class="sub">Normalized form: G(s) = K · Π(s/z + 1) / ( sⁿ · Π(s/p + 1) ). Corner frequencies are in rad/sec. The blue line is the asymptotic plot you draw on Bode paper.</p>
   <div class="two">${F('bk', 'DC gain K', '0.6')}${F('bn', 'Integrators (n)', '0')}${F('bz', 'Zeros (corner frequencies)', '3')}${F('bp', 'Poles (corner frequencies)', '1, 5')}</div>
   <div class="chips" style="margin:8px 0"><button class="chip" data-ps="1">Handout example (s+3)/((s+1)(s+5))</button><button class="chip" data-ps="2">Integrator + RC low-pass</button><button class="chip" data-ps="3">Double pole at 10</button><label class="chip"><input type="checkbox" id="bx" checked> exact curve</label></div>
-  <div id="bsv" class="bodew"></div><div class="res" id="bres"></div>`;
+  <div id="bsv" class="bodew"></div><div class="tres" id="bres"></div>`;
   const PS = { 1: ['0.6', '0', '3', '1, 5'], 2: ['1', '1', '', '10'], 3: ['1', '0', '', '10, 10'] };
   box.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { const p = PS[b.dataset.ps]; ['bk', 'bn', 'bz', 'bp'].forEach((id, i) => $('#' + id).value = p[i]); run(); });
   const ph = (w, c) => w <= .1 * c ? 0 : w >= 10 * c ? 90 : 45 * (Math.log10(w / c) + 1);
@@ -50,9 +50,9 @@ function bode(box) {
 
 /* ---------- control-system calculator ---------- */
 function ctrl(box) {
-  box.innerHTML = `<h3>First-order system</h3><div class="two">${F('c1', 'Time constant τ (sec)', '0.5')}</div><div class="res" id="r1"></div>
-  <h3>Second-order system</h3><div class="two">${F('c2k', 'DC gain K', '1')}${F('c2w', 'Natural frequency ωn (rad/sec)', '1')}${F('c2z', 'Damping ratio ζ', '0.5')}</div><div class="res" id="r2"></div>
-  <h3>From the Bode plot margins</h3><div class="two">${F('c3p', 'Phase margin PM (degrees)', '60')}${F('c3g', 'Gain crossover frequency (rad/sec)', '20')}</div><div class="res" id="r3"></div>`;
+  box.innerHTML = `<h3>First-order system</h3><div class="two">${F('c1', 'Time constant τ (sec)', '0.5')}</div><div class="tres" id="r1"></div>
+  <h3>Second-order system</h3><div class="two">${F('c2k', 'DC gain K', '1')}${F('c2w', 'Natural frequency ωn (rad/sec)', '1')}${F('c2z', 'Damping ratio ζ', '0.5')}</div><div class="tres" id="r2"></div>
+  <h3>From the Bode plot margins</h3><div class="two">${F('c3p', 'Phase margin PM (degrees)', '60')}${F('c3g', 'Gain crossover frequency (rad/sec)', '20')}</div><div class="tres" id="r3"></div>`;
   const pos = z => 100 * Math.exp(-z * Math.PI / Math.sqrt(1 - z * z));
   const run = () => {
     const t = nf($('#c1').value); $('#r1').innerHTML = t > 0 ? `<div>Bandwidth BW = 1/τ = <b>${fm(1 / t)} rad/sec</b></div><div>Rise time t<sub>r</sub> = 2.2τ = <b>${fm(2.2 * t)} s</b></div><div>Settling time (2%) = 4τ = <b>${fm(4 * t)} s</b> · (1%) = 5τ = <b>${fm(5 * t)} s</b></div><div>Overshoot: <b>none</b></div>` : '<div class="bad">Enter τ &gt; 0.</div>';
@@ -69,7 +69,7 @@ function ctrl(box) {
 const ap = (i, n) => i === 0 ? 1 / n : i * (1 + i) ** n / ((1 + i) ** n - 1), af = (i, n) => i === 0 ? 1 / n : i / ((1 + i) ** n - 1), pa = (i, n) => i === 0 ? n : ((1 + i) ** n - 1) / (i * (1 + i) ** n), pf = (i, n) => (1 + i) ** -n;
 function bcr(box) {
   box.innerHTML = `<p class="sub">Public project benefit/cost ratio. Money amounts are converted to equivalent annual amounts with the interest rate.</p><div class="chips" style="margin-bottom:8px"><button class="chip" data-bp="1">Handout example 1 (research grants)</button><button class="chip" data-bp="2">Handout example 2 (dam)</button></div>
-  <div class="two">${F('ba', 'Annual benefits', '500000')}${F('bd', 'Annual disbenefits', '100000')}${F('bi', 'Initial investment', '1500000')}${F('br', 'Interest rate % per year', '15')}${F('bl', 'Life (years)', '10')}${F('bm', 'Annual M&O costs', '0')}${F('bs', 'Salvage value', '0')}</div><div class="res" id="bco"></div>`;
+  <div class="two">${F('ba', 'Annual benefits', '500000')}${F('bd', 'Annual disbenefits', '100000')}${F('bi', 'Initial investment', '1500000')}${F('br', 'Interest rate % per year', '15')}${F('bl', 'Life (years)', '10')}${F('bm', 'Annual M&O costs', '0')}${F('bs', 'Salvage value', '0')}</div><div class="tres" id="bco"></div>`;
   const PS = { 1: ['500000', '100000', '1500000', '15', '10', '0', '0'], 2: ['56500000', '0', '455500000', '5', '50', '15100000', '0'] }, ids = ['ba', 'bd', 'bi', 'br', 'bl', 'bm', 'bs'];
   box.querySelectorAll('[data-bp]').forEach(b => b.onclick = () => { PS[b.dataset.bp].forEach((v, i) => $('#' + ids[i]).value = v); run(); });
   const run = () => {
@@ -83,7 +83,7 @@ function bcr(box) {
 function repl(box) {
   const side = (k, t, v) => `<div class="panel" style="margin:0"><h3 style="margin-top:0">${t}</h3>${F(k + 'p', 'Investment / current market value', v[0])}${F(k + 'a', 'Annual operating & maintenance cost', v[1])}${F(k + 's', 'Salvage value at the end', v[2])}</div>`;
   box.innerHTML = `<p class="sub">Compare a defender and a challenger over the same study period. The better choice has the lower EUAC (or the higher present worth).</p><div class="chips" style="margin-bottom:8px"><button class="chip" data-rp="1">Handout: pressure tank</button><button class="chip" data-rp="2">Handout: conveyor</button></div>
-  <div class="two">${F('ri', 'MARR / interest rate % per year', '20')}${F('rn', 'Study period (years)', '5')}</div><div class="two">${side('d', '🏚 Defender (keep)', ['30000', '60000', '0'])}${side('c', '🆕 Challenger (replace)', ['120000', '30000', '50000'])}</div><div class="res" id="rro"></div>`;
+  <div class="two">${F('ri', 'MARR / interest rate % per year', '20')}${F('rn', 'Study period (years)', '5')}</div><div class="two">${side('d', '🏚 Defender (keep)', ['30000', '60000', '0'])}${side('c', '🆕 Challenger (replace)', ['120000', '30000', '50000'])}</div><div class="tres" id="rro"></div>`;
   const PS = { 1: ['20', '5', '30000', '60000', '0', '120000', '30000', '50000'], 2: ['10', '9', '75000', '534000', '20000', '1600000', '332000', '320000'] }, ids = ['ri', 'rn', 'dp', 'da', 'ds', 'cp', 'ca', 'cs'];
   box.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => { PS[b.dataset.rp].forEach((v, k) => $('#' + ids[k]).value = v); run(); });
   const run = () => {
@@ -112,9 +112,13 @@ QB.views.study = function () {
   const m = QB.mas(), fin = QB.SUBJ.filter(s => s.stage === 'fin'); if (!fin.length) return;
   const rows = fin.map(s => { const qs = QB.bank(s), lv = qs.map(q => QB.mlevel(m[q.q])), p = Math.round(lv.filter(x => x === 3).length / qs.length * 100), seen = lv.filter(x => x > 0).length; return { s, p, seen, n: qs.length }; }).sort((a, b) => a.p - b.p);
   const avg = Math.round(rows.reduce((a, r) => a + r.p, 0) / rows.length);
-  sb.insertAdjacentHTML('beforeend', `<div class="panel" style="margin-top:16px"><h2>🎯 Finals readiness · ${avg}%</h2><p class="sub">Your Finals subjects, weakest first. Practice the top one next.</p>${rows.map(r => `<div class="fr"><b>${r.s.icon} ${esc(r.s.code)} · ${esc(r.s.title)}</b><div class="mini"><i style="width:${r.p}%"></i></div><small>${r.p}% mastered · ${r.seen}/${r.n} seen</small><button class="btn ghost" data-fp="${r.s.id}">Practice</button></div>`).join('')}</div>`);
+  sb.insertAdjacentHTML('beforeend', `<div class="panel" style="margin-top:16px"><h2>🎯 Finals readiness · ${avg}%</h2><p class="sub">Your Finals subjects, weakest first. Practice the top one next.</p>${rows.map(r => `<div class="frd"><b>${r.s.icon} ${esc(r.s.code)} · ${esc(r.s.title)}</b><div class="mini"><i style="width:${r.p}%"></i></div><small>${r.p}% mastered · ${r.seen}/${r.n} seen</small><button class="btn ghost" data-fp="${r.s.id}">Practice</button></div>`).join('')}</div>`);
   sb.querySelectorAll('[data-fp]').forEach(b => b.onclick = () => QB.start([b.dataset.fp], { ...QB.O }, 'practice'));
 };
+/* ---------- keyboard shortcuts overlay ---------- */
+const SC = [['Ctrl / ⌘ + K', 'Command palette'], ['Alt + 1 … 9', 'Jump to a tab'], ['?', 'Show this list'], ['1–4 or A–D', 'Answer in quizzes, shoot in boss fights'], ['Space', 'Boss ultimate'], ['X · F · S · H · Z · L · M', 'Boss power-ups: 50/50, Freeze, Shield, Heal, Slow-mo, Lucky shot, Double score'], ['P', 'Pause a boss fight'], ['T / F or ← / →', 'True / False Blitz']];
+QB.showShortcuts = () => { const { modal, close } = QB; modal.hidden = false; modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h2>⌨️ Keyboard shortcuts</h2>${T(['Keys', 'Action'], SC.map(([k, a]) => [`<b>${esc(k)}</b>`, esc(a)]))}<div class="acts"><button class="btn" id="scx">Close</button></div></div>`; document.getElementById('scx').onclick = close; };
+document.addEventListener('keydown', e => { if (e.key === '?' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) QB.showShortcuts(); });
 QB.extraTools = Object.assign(QB.extraTools || {}, {
   bode: ['📉 Bode plot drawer', bode], ctrl: ['🎛️ Control calculator', ctrl], bcr: ['💹 Benefit/Cost ratio', bcr], repl: ['♻️ Replacement analysis', repl],
   fsheet: ['📋 Finals formulas', box => { box.innerHTML = FS.map(([t, h], i) => `<details class="sheetd" ${i === 0 ? 'open' : ''}><summary>${t}</summary>${h}</details>`).join(''); use('fsheet'); }]

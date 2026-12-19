@@ -88,9 +88,9 @@ function sOverview(box) {
 }
 function sMap(box) {
   const m = QB.mas(), list = SUBJ.slice().sort((a, b) => (a.term > b.term ? 1 : a.term < b.term ? -1 : 0) || (a.stage > b.stage ? 1 : -1));
-  box.innerHTML = `<div class="legend"><i class="lv0"></i> new <i class="lv1"></i> missed <i class="lv2"></i> learning <i class="lv3"></i> mastered</div>` + list.map(s => {
+  box.innerHTML = `<div class="mlegend"><i class="lv0"></i> new <i class="lv1"></i> missed <i class="lv2"></i> learning <i class="lv3"></i> mastered</div>` + list.map(s => {
     const qs = QB.bank(s), lv = qs.map(q => QB.mlevel(m[q.q])), pct = Math.round(lv.filter(x => x === 3).length / qs.length * 100);
-    return `<div class="panel mapc"><div class="mh"><b>${s.icon} ${esc(s.code)} · ${esc(s.title)} <em class="tg ${s.stage}">${s.stage === 'fin' ? 'Finals' : 'Prefinals'}</em></b><span>${pct}% mastered</span><button class="btn ghost" data-pr="${s.id}">Practice</button></div><div class="msq">${lv.map((l, i) => `<i class="lv${l}" title="${esc(qs[i].q)}"></i>`).join('')}</div></div>`;
+    return `<div class="panel mapc"><div class="mph"><b>${s.icon} ${esc(s.code)} · ${esc(s.title)} <em class="tg ${s.stage}">${s.stage === 'fin' ? 'Finals' : 'Prefinals'}</em></b><span>${pct}% mastered</span><button class="btn ghost" data-pr="${s.id}">Practice</button></div><div class="msq">${lv.map((l, i) => `<i class="lv${l}" title="${esc(qs[i].q)}"></i>`).join('')}</div></div>`;
   }).join('');
   box.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => QB.start([b.dataset.pr], { ...QB.O }, 'practice'));
 }
@@ -147,6 +147,7 @@ QB.afterFinish = (Q, info) => {
     } else add(`<div class="loot">🤝 ${esc(ch.from)} scored <b>${ch.their}</b>, you scored <b>${info.score}</b>. ${info.score > ch.their ? '🏆 You win!' : info.score === ch.their ? '🤝 It is a tie!' : '😅 They win this time. Rematch?'}</div>`);
   }
   if (Q.mode === 'boss') {
+    { const db = QB.dailyBoss && QB.dailyBoss(), tdy = new Date().toDateString(); if (db && x.bdef && x.bdef.name === db.name && info.won && store.get('qb_dbw', '') !== tdy) { store.set('qb_dbw', tdy); QB.addCoins(60); QB.award('dboss'); add('<div class="loot">⭐ Boss of the day bonus: <b>+60 🪙</b></div>'); } }
     const r = x.rush;
     if (r) {
       if (!info.won) { const c = r.i * 20; QB.addCoins(c); add(`<div class="loot">⚔ Boss Rush ended after ${r.i} boss${r.i === 1 ? '' : 'es'}. +${c} 🪙</div>`); }

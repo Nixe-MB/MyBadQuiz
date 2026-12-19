@@ -20,16 +20,15 @@ const SHIPS = [
   { id: 'nebula', name: 'Nebula', color: '#b58cff', shape: 'twin', cost: 560 },
   { id: 'bloom', name: 'Pink Bloom', color: '#ff7ab6', shape: 'twin', cost: 610 }
 ];
-const SHIP_PTS = { dart: '0,-30 10,18 0,10 -10,18', twin: '0,-20 8,4 24,18 8,12 0,16 -8,12 -24,18 -8,4', delta: '0,-24 18,16 0,8 -18,16' };
-let shipN = 0;
-/* a small live preview of a ship skin (same shapes as the boss arena) */
-QB.shipSvg = (s, size = 46) => { const id = 'sf' + (shipN++); return `<svg class="shipv" viewBox="-30 -34 60 78" width="${size}" height="${Math.round(size * 1.3)}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ffb347"/><stop offset="1" stop-color="#ff5014" stop-opacity="0"/></linearGradient></defs><path fill="url(#${id})" d="M-7,10 L0,36 L7,10Z"><animate attributeName="d" dur=".35s" repeatCount="indefinite" values="M-7,10 L0,34 L7,10Z;M-7,10 L0,42 L7,10Z;M-7,10 L0,36 L7,10Z;M-7,10 L0,34 L7,10Z"/></path><polygon points="${SHIP_PTS[s.shape] || SHIP_PTS.delta}" fill="${s.color}" stroke="#fff" stroke-opacity=".55" stroke-width="1" style="filter:drop-shadow(0 0 5px ${s.color})"/><circle r="3.6" fill="#fff"/></svg>`; };
+/* a live preview of a ship skin (same designs as the boss arena) */
+QB.shipSvg = (sk, size = 46, flame) => window.ShipArt ? ShipArt.svg({ ...sk, flame: flame === undefined ? QB.skin().flame : flame }, size) : '';
 const TITLES = [
   { id: 'none', name: 'No title', cost: 0 }, { id: 'rookie', name: '🌱 Rookie Reviewer', cost: 40 }, { id: 'night', name: '🌙 Night Crawler', cost: 80 },
   { id: 'bug', name: '🐛 Bug Hunter', cost: 120 }, { id: 'circuit', name: '⚡ Circuit Breaker', cost: 180 }, { id: 'slayer', name: '⚔️ Exam Slayer', cost: 260 },
   { id: 'sage', name: '📜 Handout Sage', cost: 340 }, { id: 'bode', name: '📈 Bode Master', cost: 220 }, { id: 'cutter', name: '💹 Cost Cutter', cost: 220 }, { id: 'loopw', name: '🎛️ Loop Whisperer', cost: 260 }, { id: 'frost', name: '❄️ Frost Walker', cost: 120, ev: 'winter' }, { id: 'pumpk', name: '🎃 Pumpkin Lord', cost: 120, ev: 'halloween' }, { id: 'heartb', name: '💘 Heartbreaker', cost: 120, ev: 'valentine' }, { id: 'legend', name: '👑 Living Legend', cost: 700 }
 ];
 const TRAILS = [{ id: 'default', name: 'Theme color', col: '', cost: 0 }, { id: 'gold', name: 'Gold dust', col: '#ffd166', cost: 60 }, { id: 'pink', name: 'Bubblegum', col: '#ff7ad9', cost: 60 }, { id: 'ice', name: 'Frost', col: '#7fe0ff', cost: 80 }, { id: 'lime', name: 'Toxic lime', col: '#9dff2e', cost: 80 }, { id: 'fire', name: 'Embers', col: '#ff7a3d', cost: 100 }, { id: 'rainbow', name: 'Rainbow', col: 'rainbow', cost: 160 }];
+const FLAMES = [{ id: 'default', name: 'Classic fire', col: '', cost: 0 }, { id: 'blue', name: 'Ion blue', col: '#4fd1ff', cost: 80 }, { id: 'green', name: 'Toxic green', col: '#7dff8a', cost: 80 }, { id: 'pink', name: 'Plasma pink', col: '#ff7ad9', cost: 100 }, { id: 'violet', name: 'Void violet', col: '#b58cff', cost: 120 }, { id: 'gold', name: 'Solar gold', col: '#ffd23f', cost: 120 }, { id: 'white', name: 'Pure white', col: '#ffffff', cost: 140 }];
 const BOOSTS = [
   { id: 'xp2', name: '⚡ Double XP · 30 min', info: 'All XP you earn counts twice. Buying again adds 30 more minutes.', cost: 120 },
   { id: 'freeze', name: '🧊 Streak Freeze', info: 'Automatically saves your day streak if you miss exactly one day.', cost: 180 },
@@ -46,8 +45,8 @@ const QUESTS = [
 ];
 const getSet = () => store.get('qb_set', {});
 const putSet = o => store.set('qb_set', { ...getSet(), ...o });
-const eq = () => ({ ship: 'classic', frame: 'none', title: 'none', trail: 'default', ...store.get('qb_eq', {}) });
-const own = () => { if (QB.nixe()) return { ship: SHIPS.map(x => x.id), frame: Frames.ids, title: TITLES.map(x => x.id), trail: TRAILS.map(x => x.id) }; const o = store.get('qb_own', {}); return { ship: ['classic', ...(o.ship || [])], frame: ['none', ...(o.frame || [])], title: ['none', ...(o.title || [])], trail: ['default', ...(o.trail || [])] }; };
+const eq = () => ({ ship: 'classic', frame: 'none', title: 'none', trail: 'default', flame: 'default', ...store.get('qb_eq', {}) });
+const own = () => { if (QB.nixe()) return { ship: SHIPS.map(x => x.id), frame: Frames.ids, title: TITLES.map(x => x.id), trail: TRAILS.map(x => x.id), flame: FLAMES.map(x => x.id) }; const o = store.get('qb_own', {}); return { ship: ['classic', ...(o.ship || [])], frame: ['none', ...(o.frame || [])], title: ['none', ...(o.title || [])], trail: ['default', ...(o.trail || [])], flame: ['default', ...(o.flame || [])] }; };
 const applyTrail = () => { const t = TRAILS.find(x => x.id === eq().trail); if (window.FX && FX.setTrailColor) FX.setTrailColor(t && own().trail.includes(t.id) ? t.col : ''); };
 setTimeout(applyTrail, 0);
 const inv = () => ({ freeze: 0, ...store.get('qb_inv', {}) });
@@ -171,24 +170,26 @@ QB.bindQuests = () => {
 QB.earnHtml = () => `<h3 style="margin:14px 0 6px">Ways to earn coins</h3><ul class="earn"><li>🎁 Daily login bonus, bigger every day in a row</li><li>✅ Claim daily and weekly quests</li><li>🎯 +1 per correct answer, +8 to +20 per finished quiz</li><li>💯 +30 for a perfect score, +20 for the daily challenge</li><li>👑 +40 for beating a boss, +60 the first time for each boss</li><li>🏅 +25 for every badge, +10 × level when you level up</li><li>🧠 +20 for every 10 questions mastered</li><li>📦 Mystery chest every 50 answers</li><li>🌐 +10 to +30 for online games</li></ul>`;
 
 /* ---------- shop ---------- */
-QB.skin = () => SHIPS.find(s => s.id === eq().ship) || SHIPS[0];
+QB.skin = () => { const sk = SHIPS.find(s => s.id === eq().ship) || SHIPS[0], f = FLAMES.find(x => x.id === eq().flame); return { ...sk, flame: f && own().flame.includes(f.id) ? f.col : '' }; };
 function openShop(page) {
   const paint = () => {
     const o = own(), e = eq();
-    const row = (kind, it, label) => { const has = o[kind].includes(it.id), on = e[kind] === it.id; return `<div class="qrow">${kind === 'frame' ? QB.avatar({ ...QB.me(), f: it.id }, 40) : ''}${kind === 'ship' ? QB.shipSvg(it, 40) : ''}${kind === 'trail' ? `<i class="swc" style="background:${it.col === 'rainbow' ? 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)' : it.col || 'var(--c)'}"></i>` : ''}<div class="grow"><b>${it.name}</b><small>${has ? (QB.nixe() ? 'Unlocked ✨' : 'Owned') : it.cost + ' 🪙'}</small></div><button class="btn ${on ? 'ghost' : ''}" data-b="${kind}:${it.id}">${on ? 'Equipped' : has ? 'Equip' : 'Buy'}</button></div>`; };
+    const row = (kind, it, label) => { const has = o[kind].includes(it.id), on = e[kind] === it.id; return `<div class="qrow">${kind === 'frame' ? QB.avatar({ ...QB.me(), f: it.id }, 40) : ''}${kind === 'ship' ? QB.shipSvg(it, 40) : ''}${kind === 'flame' ? QB.shipSvg(QB.skin(), 40, it.col) : ''}${kind === 'trail' ? `<i class="swc" style="background:${it.col === 'rainbow' ? 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)' : it.col || 'var(--c)'}"></i>` : ''}<div class="grow"><b>${it.name}</b><small>${has ? (QB.nixe() ? 'Unlocked ✨' : 'Owned') : it.cost + ' 🪙'}</small></div><button class="btn ${on ? 'ghost' : ''}" data-b="${kind}:${it.id}">${on ? 'Equipped' : has ? 'Equip' : 'Buy'}</button></div>`; };
     const v = inv(), boostLeft = Math.max(0, Math.ceil((store.get('qb_xpb', 0) - Date.now()) / 60000));
     const brow = b => `<div class="qrow"><div class="grow"><b>${b.name}</b><small>${b.info}${b.id === 'freeze' ? ' You have ' + v.freeze + '.' : ''}${b.id === 'xp2' && boostLeft ? ' <i class="live">Active: ' + boostLeft + ' min left</i>' : ''}</small></div><button class="btn" data-x="${b.id}">${QB.nixe() ? 'Free' : b.cost + ' 🪙'}</button></div>`;
     const host = page ? app : modal; if (!page) modal.hidden = false;
     host.innerHTML = `${page ? '<section class="hero"><h1>Shop</h1><p>Spend your coins on ship skins, avatar frames, titles, cursor trails and boosters.</p></section><div class="shoppg">' : ''}<div class="sheet" role="dialog" aria-modal="true"><h2>🛍️ Shop</h2><p class="sub">You have 🪙 <b>${QB.nixe() ? '∞ (MyBadNixe mode)' : coins()}</b>. Earn coins by answering, finishing quizzes, claiming quests and beating bosses.</p>
+    <div class="hangar">${QB.shipSvg(QB.skin(), 84)}<div><b>${esc(QB.skin().name)}</b><small>Your equipped ship in the Boss Arena. Pick a skin or an engine flame below.</small></div></div>
     <h3 style="margin:10px 0 4px">Ship skins (Boss Arena)</h3>${SHIPS.map(s => row('ship', s)).join('')}
+    <h3 style="margin:14px 0 4px">🔥 Engine flames</h3>${FLAMES.map(f => row('flame', f)).join('')}
     <h3 style="margin:14px 0 4px">⚡ Boosters</h3>${BOOSTS.map(brow).join('')}
     <h3 style="margin:14px 0 4px">✨ Cursor trails</h3>${TRAILS.map(t => row('trail', t)).join('')}
     <h3 style="margin:14px 0 4px">Profile titles</h3>${TITLES.filter(t => !t.ev || o.title.includes(t.id) || (QB.event && QB.event() && QB.event().id === t.ev)).map(t => row('title', t)).join('')}
     <h3 style="margin:14px 0 4px">Avatar frames</h3>${FRAMES.filter(f => !Frames.event[f.id] || o.frame.includes(f.id) || (QB.event && QB.event() && QB.event().id === Frames.event[f.id])).map(f => row('frame', f)).join('')}${QB.nixe() ? row('frame', Frames.list.find(f => f.id === 'nixe')) : ''}
     ${QB.earnHtml()}<div class="acts"><button class="btn" id="ok">Done</button></div></div>${page ? '</div>' : ''}`;
     host.querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
-      const [kind, id] = b.dataset.b.split(':'), list = kind === 'ship' ? SHIPS : kind === 'title' ? TITLES : kind === 'trail' ? TRAILS : Frames.list, it = list.find(x => x.id === id), o2 = own();
-      if (!o2[kind].includes(id)) { if (coins() < it.cost) { toast('Not enough coins yet.'); FX.sfx('bad'); return; } store.set('qb_coins', coins() - it.cost); const raw = store.get('qb_own', {}); raw[kind] = [...(raw[kind] || []), id]; store.set('qb_own', raw); FX.sfx('coin'); QB.award('shopper'); if ((raw.ship || []).length + (raw.frame || []).length + (raw.title || []).length + (raw.trail || []).length >= 6) QB.award('hoarder'); if ((raw.frame || []).length >= 5) QB.award('fashion'); }
+      const [kind, id] = b.dataset.b.split(':'), list = kind === 'ship' ? SHIPS : kind === 'title' ? TITLES : kind === 'trail' ? TRAILS : kind === 'flame' ? FLAMES : Frames.list, it = list.find(x => x.id === id), o2 = own();
+      if (!o2[kind].includes(id)) { if (coins() < it.cost) { toast('Not enough coins yet.'); FX.sfx('bad'); return; } store.set('qb_coins', coins() - it.cost); const raw = store.get('qb_own', {}); raw[kind] = [...(raw[kind] || []), id]; store.set('qb_own', raw); FX.sfx('coin'); QB.award('shopper'); if ((raw.ship || []).length + (raw.frame || []).length + (raw.title || []).length + (raw.trail || []).length >= 6) QB.award('hoarder'); if ((raw.frame || []).length >= 5) QB.award('fashion'); if ((raw.ship || []).length >= 5) QB.award('fleet'); }
       store.set('qb_eq', { ...eq(), [kind]: id }); applyTrail(); FX.sfx('equip'); paintPf(); paint();
     });
     host.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {

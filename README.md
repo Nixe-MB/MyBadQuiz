@@ -1,4 +1,4 @@
-# MyBadQuiz - Exam Reviewer v2.3
+# MyBadQuiz - Exam Reviewer v2.4
 A new collection of quizzes!
 
 This website is for educational purposes only.
@@ -56,7 +56,7 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **Settings tabs:** General, Online & privacy (leaderboard sharing, Safe mode, jumpscare blocking, block pictures from others).
 - **Game feel:** XP ring and level badge on your avatar, floating +XP numbers, LEVEL UP banner with confetti, streak fire glow on quizzes, cursor sparkle trail.
 
-## New v1.8 (review and fixes)
+## v1.8
 - **Finals fixed:** CSA Finals and LCD Finals shared an id with CSA and LCD, so their cards, bosses and mastery opened the wrong subject. They now have their own ids (`csa-finals`, `lcd-finals`).
 - **Question banks cleaned at load:** questions with no valid correct answer (4 Solid Edge placeholders) and exact duplicates are skipped automatically, so "undefined" answers can no longer appear.
 - **Multiplayer hardening:** everything received from other players is validated (numbers, settings, question order, power-up messages). Jumpscare/flashbang images are built safely and only accept real image data, never a link chosen by another player. PeerJS now ships in `lib/` (CDN kept as fallback).
@@ -66,7 +66,7 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **Offline/PWA:** all subjects are pre-cached, and a failed script request no longer returns the home page.
 - **Misc:** storage errors in the sound module no longer break start-up, apostrophes are escaped in HTML, safer leaderboard id, leaderboard tab race fixed, privacy text on the About page corrected, `<noscript>` message.
 
-## New v1.9
+## v1.9
 - **Two new subjects:** **DDC Finals** (IT2006 handouts 06 and 07: noise, parity, LRC, checksum, CRC, ARQ, security attacks, cryptography; 105 questions) and **FMSS Finals** (IT2016 handout 06: switches, solenoids, relays, rheostat, SCR; 68 questions). All worked examples (parity, LRC, checksum, CRC, relay and SCR currents) were recomputed and checked.
 - **Exam planner (new feature):** set an exam date per subject. The home page shows a countdown with progress and a daily target (questions left to master / days left). The "Suggested next" button now points at your nearest exam.
 - **Subject filters:** All / Core / Finals / CAD & Design chips next to the search box, plus a FINALS badge on finals cards.
@@ -74,7 +74,7 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **Fixes:** hero coin count now updates with the header; Enter on the last answered question finishes a quiz (keyboard-only players were stuck); date inputs and cards have proper focus outlines.
 - **Leaderboard security:** see "Securing the Firebase leaderboard" below.
 
-## New v2.0
+## v2.0
 - **Year and semester tabs:** 3rd Year 1st Sem (all current cards), 3rd Year 2nd Sem, 4th Year 1st Sem and 4th Year 2nd Sem. The empty semesters are ready for new cards. Each tab shows its subject count and mastery %, and Mega Mix, the filter chips and the counters follow the selected semester.
 - **Prefinals / Finals labels:** every card has a PREFINALS or FINALS ribbon (the Solid Edge CAD certification is Finals). Filter chips: All / Prefinals / Finals / CAD & Design.
 - **Adding a card later:** copy `data/_template.js`, set `term` (`"3-2"`, `"4-1"`, `"4-2"`...) and `stage` (`"pre"` or `"fin"`), add the `<script>` line in `index.html` and the file in `sw.js`. Old subjects are mapped in `data/terms.js`.
@@ -84,7 +84,7 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **Focus timer:** the floating Focus 25 button runs a 25-minute study sprint and pays XP + coins.
 - **Fixes:** Mega Mix no longer mixes other semesters, header tabs no longer get cut off, service-worker cache updated (v2.0).
 
-## New v2.1
+## v2.1
 - **Pop-up ad fix:** ads are placed using their real size, so the whole ad (and its close button) always stays on screen, even on small phones or after rotating. The X button is also bigger.
 - **Ranks profiles:** tap any player on the leaderboard to open their profile: uploaded picture, frame, title, bio, tier, level, XP, boss wins, badges, streak, accuracy and a side-by-side comparison with you. You can preview your own public profile. New boards: Badges, Streak, Answered. Set a short bio in Profile.
 - **Database rules (important):** profile pictures are stored in a new `pic` node and new stats in `lb`. Re-publish `database.rules.no-auth.json` (or `database.rules.json` if you use anonymous sign-in) in Firebase → Realtime Database → Rules, otherwise pictures and the new stats will not upload. Pictures are only uploaded when "Share my stats" is on, and people who enabled "Block pictures from others" never load them.
@@ -96,7 +96,7 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **Shop:** 7 cursor trail colors (including Rainbow), more emoji avatars. **Badges:** 57 total (new: Hunter, Boss collector, Gamer, Blitz master, Sharp memory, Spin to win, Scribe, Toolsmith, Fashionista). **Palettes:** 6 new (Ocean, Sunset, Rose, Mono, Gold, Mint). **Quests:** 7 new daily and 2 new weekly quests.
 - **Extras:** quick-action buttons on the home page, Alt+1…9 jumps between tabs, new command-palette entries, the nav bar now scrolls so every tab fits.
 
-## New v2.2
+## v2.2
 - **Database rules (important, again):** v2.2 adds class codes, weekly XP, showcase badges and profile reactions (a new `rx` node). Re-publish `database.rules.no-auth.json` (or `database.rules.json`) in Firebase → Realtime Database → Rules, otherwise those features will not sync.
 - **Study hub (new tab):** spaced repetition (missed questions return after 1, 3, 7 and 14 days, with a "due today" chip on the home page), a timed **Mock exam** with a final grade, a **Mastery map** (one square per question), a **Mistake notebook** (auto-saved wrong answers with Make a note, Explain it via Wikipedia, and Got it), and **Reports** for questions flagged with the 🚩 button.
 - **Difficulty tags and pictures:** every question shows Easy / Medium / Hard (estimated from your answers, or set it yourself). Questions can have a picture. Format: `["question", [options], correctIndex, "hint", "e|m|h", "images/q1.png"]`.
@@ -108,7 +108,7 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **Settings → Access & data:** dyslexia-friendly text, high contrast, large answers, 5 sound packs, hide tabs you do not use, **backup export/import**, an offline badge and an install button.
 - **Badges:** 71 total.
 
-## New v2.3
+## v2.3
 - **2 new Finals cards:** **FCS Finals** (IT2001 frequency analysis: Bode plots, first/second-order responses, Barkhausen, margins; 78 questions) and **Engineering Economics Finals** (IT2007 replacement analysis, inflation, benefit/cost of public projects; 77 questions). 82 of the 155 questions are **picture questions**: formulas, Bode plots, block diagrams, response curves, tables and supply/demand sketches (46 SVG files in `images/`).
 - **Computer-Aided Drafting is now a Finals card** (it joins the Solid Edge certification). Stage is set in `data/terms.js`.
 - **Ships are visible in the Shop:** every ship skin shows a live preview with its flame. 5 new ships (17 total).
@@ -118,6 +118,31 @@ Adds a new logo and favicon, an About page that explains it is for educational u
 - **More:** 3 new profile titles and 4 new badges (Bode builder, Cost analyst, Finals finisher, Picture perfect).
 - **Bug fixes:** the question loader was dropping the optional difficulty tag and picture fields (fixed, so Easy/Medium/Hard tags and pictures now work for every card); inconsistent page headers (Practice, Flashcards and Shop now match the other tabs); the tab bar fades at its edges instead of clipping; the tool sub-tab bar no longer turns into an odd pill when it wraps.
 
+To add pictures to your own questions, put an image in `images/` and add it as the 6th item of the question: `["question", [options], correctIndex, "hint", "m", "images/my-picture.svg"]`.
+
+## New v2.4
+- **Profile circle fixed:** avatar frames were drawn 8px too low (a CSS class name clash introduced in v2.3). They are centred again at every size. Two other class clashes were fixed too, so the quiz results page and the mastery map look like they should.
+- **New plane art:** three redrawn ship designs (Interceptor, Needle, Gunship) with metal shading, cockpit glass, red/green nav lights, vapor trails and animated engine flames. The same art is used in the Boss Arena and in the Shop previews.
+- **Shop hangar and engine flames:** a big preview of your equipped ship at the top of the Shop, plus 6 engine flame colors you can buy (they show live in the preview and in the arena).
+- **Cooler bosses:** every boss now gets a lighting pass (sheen, glowing core, scanlines, rim light), a pulsing aura and floating sparks.
+- **2 new bosses:** **Grim Grader** (hooded reaper with scythe) and **Ember Phoenix** (fire bird, 30 HP). 25 bosses in total.
+- **Boss of the day:** one boss each day is marked with a star and pays a 60 coin bonus on its first win of the day, plus a new badge.
+- **More:** keyboard shortcuts list (press **?**), 3 new color palettes (Cyber, Lava, Lavender), 2 new badges (Fleet owner, Boss of the day), picture questions now also show their picture in the results review, and small spacing fixes in the Shop.
+
+## Securing the Firebase leaderboard
+`config.js` is public by design, so the **database rules** are what protect the data. In the Firebase console go to **Realtime Database -> Rules**, paste one of these files and press **Publish**:
+
+| File | Use it when | Protects against |
+|---|---|---|
+| `database.rules.json` (recommended) | You enable anonymous sign-in (steps below) | Garbage data, huge values, extra fields, **and one player overwriting or deleting another player's entry** |
+| `database.rules.no-auth.json` | You do not want to set up sign-in | Garbage data, huge values, extra fields (but anyone can still overwrite any entry) |
+
+Steps for the recommended setup:
+1. Firebase console -> **Authentication -> Sign-in method -> Anonymous -> Enable**.
+2. **Project settings -> General -> Web API key**: copy it into `firebaseApiKey` in `config.js`.
+3. Publish `database.rules.json` as the rules.
+
+Notes: nobody can read anything except the `lb` leaderboard. Scores are still reported by the browser, so a determined cheater can post a fake score within the limits in the rules; that cannot be fully prevented without a server. Players can still remove their own entry from Settings.
 
 
 

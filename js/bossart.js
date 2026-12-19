@@ -13,6 +13,32 @@ window.BossArt = (() => {
   const glowEye = (c, x, y, rx, ry, col) => { c.fillStyle = rad(c, x, y, 0, rx * 1.8, [[0, '#fff'], [.35, col], [1, rgba(col, 0)]]); c.beginPath(); c.ellipse(x, y, rx * 1.8, ry * 1.8, 0, 0, TAU); c.fill(); };
 
   const T = {
+    /* ===== v2.4 bosses ===== */
+    reaper(c, o) {
+      const { t, col } = o, sw = Math.sin(t * 1.8);
+      for (let i = 0; i < 6; i++) { const a = t * .9 + i * 1.047, x = Math.cos(a) * 108, y = 20 + Math.sin(a * 1.3) * 62; c.fillStyle = rgba(col, .35); c.beginPath(); c.ellipse(x, y, 9, 14, 0, 0, TAU); c.fill(); c.fillStyle = rgba('#ffffff', .55); c.beginPath(); c.arc(x - 2, y - 4, 2, 0, TAU); c.fill(); }
+      c.fillStyle = lin(c, 0, -120, 0, 120, [[0, shade(col, .55)], [1, shade(col, .12)]]);
+      c.beginPath(); c.moveTo(0, -122); c.bezierCurveTo(46, -112, 62, -40, 78, 30); c.lineTo(88, 100);
+      for (let i = 0; i <= 8; i++) c.lineTo(88 - i * 22, 100 + (i % 2 ? 22 : 0) + Math.sin(t * 3 + i) * 5);
+      c.lineTo(-78, 30); c.bezierCurveTo(-62, -40, -46, -112, 0, -122); c.closePath(); c.fill();
+      c.fillStyle = '#04060b'; c.beginPath(); c.ellipse(0, -66, 30, 40, 0, 0, TAU); c.fill();
+      [-1, 1].forEach(s => glowEye(c, s * 11 + o.look.x * 3, -66, 5, 4, '#9dffcf'));
+      [-1, 1].forEach(s => { c.fillStyle = shade(col, .38); c.beginPath(); c.ellipse(s * 52, 24 + s * sw * 6, 16, 34, s * .4, 0, TAU); c.fill(); c.fillStyle = '#d8dde6'; c.beginPath(); c.arc(s * 66, 52 + s * sw * 6, 8, 0, TAU); c.fill(); });
+      c.save(); c.translate(70, 54 + sw * 6); c.rotate(-.16 + sw * .04);
+      c.strokeStyle = '#8a7656'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 90); c.lineTo(0, -170); c.stroke();
+      c.fillStyle = lin(c, -96, -190, 0, -150, [[0, '#ffffff'], [1, shade(col, .85)]]); c.beginPath(); c.moveTo(0, -176); c.quadraticCurveTo(-70, -196, -96, -130); c.quadraticCurveTo(-60, -170, 0, -156); c.closePath(); c.fill();
+      c.restore();
+    },
+    phoenix(c, o) {
+      const { t, col } = o, fl = Math.sin(t * 3.2) * .42;
+      for (let i = 0; i < 5; i++) { const L = 112 - Math.abs(i - 2) * 14; c.save(); c.translate(0, 56); c.rotate((i - 2) * .22 + Math.sin(t * 2 + i) * .06); c.fillStyle = lin(c, 0, 0, 0, L, [[0, '#fff2a8'], [.5, col], [1, rgba(col, 0)]]); c.beginPath(); c.moveTo(-9, 0); c.quadraticCurveTo(-16, L * .6, 0, L); c.quadraticCurveTo(16, L * .6, 9, 0); c.closePath(); c.fill(); c.restore(); }
+      [-1, 1].forEach(s => { c.save(); c.translate(s * 22, -8); c.rotate(s * (-.25 + fl)); for (let i = 0; i < 6; i++) { const L = 150 - i * 12; c.save(); c.rotate(s * (-.2 + i * .23)); c.fillStyle = lin(c, 0, 0, 0, -L, [[0, '#ffd23f'], [.6, col], [1, shade(col, .35)]]); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(s * 22, -L * .5, s * 4, -L); c.quadraticCurveTo(-s * 6, -L * .5, -s * 8, 0); c.closePath(); c.fill(); c.restore(); } c.restore(); });
+      c.fillStyle = lin(c, 0, -40, 0, 70, [[0, '#ffe27a'], [1, col]]); c.beginPath(); c.ellipse(0, 16, 26, 48, 0, 0, TAU); c.fill();
+      c.fillStyle = lin(c, 0, -62, 0, -14, [[0, '#fff2a8'], [1, col]]); c.beginPath(); c.arc(0, -34, 20, 0, TAU); c.fill();
+      for (let i = -2; i <= 2; i++) { c.fillStyle = i % 2 ? '#ffd23f' : col; c.beginPath(); c.moveTo(i * 6 - 4, -48); c.quadraticCurveTo(i * 10, -76 + Math.abs(i) * 6 + Math.sin(t * 4 + i) * 4, i * 7 + 4, -48); c.closePath(); c.fill(); }
+      c.fillStyle = '#ffb02e'; c.beginPath(); c.moveTo(-6, -30); c.lineTo(0, -12); c.lineTo(6, -30); c.closePath(); c.fill();
+      [-1, 1].forEach(s => glowEye(c, s * 8 + o.look.x * 2, -38, 4, 3, '#ffffff'));
+    },
     /* ===== v2.1 bosses ===== */
     wizard(c, o) {
       const { t, col } = o, bob = Math.sin(t * 2) * 4;
@@ -192,12 +218,31 @@ window.BossArt = (() => {
     }
   };
 
+  /* finishing pass: every boss is rendered off-screen, then lit (sheen, core glow, scanlines, rim light) and composited with an aura and drifting sparks */
+  const OFF = document.createElement('canvas'), OX = OFF.getContext('2d'), RIM = document.createElement('canvas'), RX = RIM.getContext('2d'); let offN = 0;
   function draw(c, type, o) {
     const fn = T[type] || T.eye; o = { look: { x: 0, y: 1 }, hit: 0, rage: 0, charge: 0, dead: 0, s: 1, t: 0, col: '#4fd1c5', ...o };
     c.save(); c.translate(o.x, o.y); const sc = o.s * (1 + Math.sin(o.t * 1.6) * .015 + o.charge * .05); c.scale(sc, sc);
     if (o.dead) { c.globalAlpha = Math.max(0, 1 - o.dead * .9); c.rotate(Math.sin(o.t * 40) * .05 * o.dead); }
+    c.globalCompositeOperation = 'lighter'; c.fillStyle = rad(c, 0, 12, 20, 178, [[0, rgba(o.rage > .3 ? '#ff3030' : o.col, .24 + Math.sin(o.t * 1.4) * .05)], [1, rgba(o.col, 0)]]); c.beginPath(); c.arc(0, 12, 178, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over';
+    let k = 1; try { const m = c.getTransform(); k = Math.hypot(m.a, m.b); } catch (e) {} k = Math.max(.5, Math.min(2, Math.ceil(k * 2) / 2)); const N = Math.round(400 * k);
+    if (offN !== N) { OFF.width = OFF.height = RIM.width = RIM.height = N; offN = N; }
+    OX.setTransform(1, 0, 0, 1, 0, 0); OX.globalCompositeOperation = 'source-over'; OX.clearRect(0, 0, N, N); OX.setTransform(k, 0, 0, k, N / 2, N / 2);
+    fn(OX, o);
+    OX.save(); OX.globalCompositeOperation = 'source-atop';
+    const lg = OX.createLinearGradient(-110, -150, 120, 130); lg.addColorStop(0, 'rgba(255,255,255,.28)'); lg.addColorStop(.45, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(0,6,24,.45)'); OX.fillStyle = lg; OX.fillRect(-200, -200, 400, 400);
+    OX.fillStyle = rad(OX, 0, -8, 0, 140, [[0, rgba(o.col, .22 + Math.sin(o.t * 2.2) * .06 + o.charge * .25)], [1, rgba(o.col, 0)]]); OX.fillRect(-200, -200, 400, 400);
+    OX.fillStyle = 'rgba(255,255,255,.045)'; for (let y = -200 + ((o.t * 16) % 7); y < 200; y += 7) OX.fillRect(-200, y, 400, 1.6);
+    OX.restore();
+    RX.setTransform(1, 0, 0, 1, 0, 0); RX.globalCompositeOperation = 'source-over'; RX.clearRect(0, 0, N, N); RX.drawImage(OFF, 0, 0);
+    RX.globalCompositeOperation = 'destination-out'; RX.drawImage(OFF, 2.4 * k, 3.2 * k); RX.globalCompositeOperation = 'source-in'; RX.fillStyle = 'rgba(255,255,255,.6)'; RX.fillRect(0, 0, N, N);
+    OX.setTransform(1, 0, 0, 1, 0, 0); OX.globalCompositeOperation = 'source-over'; OX.drawImage(RIM, 0, 0);
     c.shadowColor = o.rage > .3 ? '#ff3030' : o.col; c.shadowBlur = 26 + o.rage * 26 + o.charge * 36;
-    fn(c, o); c.shadowBlur = 0;
+    c.drawImage(OFF, -200, -200, 400, 400); c.shadowBlur = 0;
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 10; i++) { const a = o.t * .7 + i * .628, r = 118 + Math.sin(o.t * .9 + i * 1.7) * 26, x = Math.cos(a) * r * 1.12, y = Math.sin(a) * r * .6 - 6, s = 2.2 + Math.sin(i + o.t * 3) * 1.1; c.fillStyle = rad(c, x, y, 0, s * 4, [[0, rgba(o.col, .85)], [1, rgba(o.col, 0)]]); c.beginPath(); c.arc(x, y, s * 4, 0, TAU); c.fill(); }
+    for (let j = 0; j < 8; j++) { const ph = (o.t * .35 + j / 8) % 1, x = ((j * 47) % 100 - 50) * 2.2 + Math.sin(o.t * 2 + j) * 10, y = 115 - ph * 235; c.fillStyle = rgba(o.col, Math.sin(ph * Math.PI) * .6); c.fillRect(x, y, 2.4, 2.4); }
+    c.globalCompositeOperation = 'source-over';
     if (o.rage > .01) { c.globalCompositeOperation = 'lighter'; c.fillStyle = rad(c, 0, 0, 10, 150, [[0, `rgba(255,40,40,${.16 * o.rage})`], [1, 'rgba(255,40,40,0)']]); c.beginPath(); c.arc(0, 0, 150, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
     if (o.hit > 0) { c.globalCompositeOperation = 'lighter'; c.fillStyle = rad(c, 0, 0, 4, 130, [[0, `rgba(255,255,255,${Math.min(1, o.hit * 1.6)})`], [1, 'rgba(255,255,255,0)']]); c.beginPath(); c.arc(0, 0, 130, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
     if (o.charge > .05) { c.strokeStyle = rgba('#ffffff', o.charge * .8); c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 150 - o.charge * 60, 0, TAU); c.stroke(); }

@@ -16,6 +16,8 @@ const ROAM = [
   { id: 'glitch', name: 'Glitch Golem', icon: '🗿', art: 'golem', col: '#b08cff', mods: { glitch: 1 }, blurb: 'Pods swap lanes halfway down. Watch the letters.' },
   { id: 'drake', name: 'Inferno Drake', icon: '🐉', art: 'drake', col: '#ff6b3d', mods: { accel: 1 }, blurb: 'Pods speed up as they fall. Decide early.' },
   { id: 'wraith', name: 'Mist Wraith', icon: '🌫️', art: 'ghost', col: '#6fe3d4', mods: { fog: 1 }, blurb: 'Pods fade into fog mid-fall. Read fast, remember.' },
+  { id: 'reaper', name: 'Grim Grader', icon: '💀', art: 'reaper', col: '#9aa7ff', mods: { wobble: 1, fog: 1, rush: 1 }, blurb: 'Souls (and pods) drift in thick fog. Short timers.' },
+  { id: 'phoenix', name: 'Ember Phoenix', icon: '🔥', art: 'phoenix', col: '#ff8a3d', mods: { accel: 1, glitch: 1 }, hp: 30, blurb: 'Reborn in flames: fast pods and lane swaps.' },
   { id: 'arch', name: 'Arch Wizard', icon: '🧙', art: 'wizard', col: '#8f7dff', mods: { glitch: 1, fog: 1 }, blurb: 'Spells scramble the lanes and fog the pods.' },
   { id: 'serpent', name: 'Tidal Serpent', icon: '🐍', art: 'serpent', col: '#35d0ff', mods: { wobble: 1, accel: 1 }, blurb: 'Pods sway AND speed up. Ride the wave.' },
   { id: 'crystal', name: 'Crystal Core', icon: '💎', art: 'crystal', col: '#ff7ad9', mods: { glitch: 1, rush: 1 }, blurb: 'Shorter timers and lane swaps. Stay sharp.' },
@@ -26,7 +28,9 @@ const ROAM = [
 ];
 const SUB_MODS = { 'ddc-finals': { accel: 1, glitch: 1 }, 'fmss-finals': { fog: 1, wobble: 1 }, 'csa-finals': { accel: 1 }, 'fcs-finals': { glitch: 1, rush: 1 }, 'econ-finals': { accel: 1, fog: 1 }, 'lcd-finals': { glitch: 1, wobble: 1 }, cad: { wobble: 1 }, solidedge: { fog: 1 }, csa: {}, lcd: { glitch: 1 }, ddc: { accel: 1 }, fmss: { fog: 1 }, econ: { wobble: 1 }, fcs: { wobble: 1, glitch: 1 } };
 const TAG = { wobble: '〰 Wobble', glitch: '⚡ Glitch', accel: '🔥 Accelerate', fog: '🌫 Fog', rush: '⏩ Rush' };
-const ARTS = ['eye', 'kraken', 'golem', 'drake', 'robot', 'ghost', 'skull', 'hive', 'wizard', 'serpent', 'crystal', 'spider', 'bat'];
+const ARTS = ['eye', 'kraken', 'golem', 'drake', 'robot', 'ghost', 'skull', 'hive', 'wizard', 'serpent', 'crystal', 'spider', 'bat', 'reaper', 'phoenix'];
+QB.dailyIdx = n => Math.floor(Date.now() / 864e5) % n;
+QB.dailyBoss = () => { const l = QB.BOSS_LIST(); return l[QB.dailyIdx(l.length)]; };
 const artFor = id => ARTS[[...String(id)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % ARTS.length];
 const SUB_ART = { 'ddc-finals': 'ghost', 'fmss-finals': 'eye', 'csa-finals': 'robot', 'fcs-finals': 'serpent', 'econ-finals': 'bat', 'lcd-finals': 'golem', cad: 'drake', solidedge: 'kraken', csa: 'robot', lcd: 'golem', ddc: 'ghost', fmss: 'eye', econ: 'kraken', fcs: 'skull' };
 const subBoss = s => ({ ...(s.boss || { name: 'Final Boss', icon: '👹' }), mods: (s.boss && s.boss.mods) || SUB_MODS[s.id] || {}, art: (s.boss && s.boss.art) || SUB_ART[s.id] || artFor(s.id), col: s.color });
@@ -41,7 +45,7 @@ QB.bossMenu = function () {
     <div class="row" style="border:0"><label>Difficulty</label><div class="chips">${Object.keys(DIFF).map(k => `<button class="chip ${d === k ? 'on' : ''}" data-d="${k}">${k}</button>`).join('')}</div></div>
     <div class="row"><label>⚔ Boss Rush<small>Fight 3 random bosses in a row. Your hearts carry over.</small></label><button class="btn" id="brush">Start rush</button></div>
     <div class="row"><label>Roaming boss subjects</label><div class="chips">${subjChips(pick)}</div></div>
-    <div class="bosses">${list.map((b, i) => { const r = rec[b.name]; return `<button class="bcard" data-b="${i}" style="--c:${b.color}"><canvas class="bprev" data-i="${i}" width="150" height="120"></canvas><b>${esc(b.name)}</b><small>${esc(b.blurb)}</small><span class="tags">${Object.keys(b.mods || {}).map(m => `<i>${TAG[m]}</i>`).join('') || '<i>Classic</i>'}${b.hp ? '<i>❤ ' + b.hp + ' HP</i>' : ''}</span><small>${r ? '👑 ' + r.w + ' wins · best ' + r.b : 'Not fought yet'}</small></button>`; }).join('')}</div>
+    <div class="bosses">${list.map((b, i) => { const r = rec[b.name], dly = i === QB.dailyIdx(list.length); return `<button class="bcard ${dly ? 'daily' : ''}" data-b="${i}" style="--c:${b.color}">${dly ? '<span class="dbtag">⭐ Boss of the day · bonus coins</span>' : ''}<canvas class="bprev" data-i="${i}" width="150" height="120"></canvas><b>${esc(b.name)}</b><small>${esc(b.blurb)}</small><span class="tags">${Object.keys(b.mods || {}).map(m => `<i>${TAG[m]}</i>`).join('') || '<i>Classic</i>'}${b.hp ? '<i>❤ ' + b.hp + ' HP</i>' : ''}</span><small>${r ? '👑 ' + r.w + ' wins · best ' + r.b : 'Not fought yet'}</small></button>`; }).join('')}</div>
     <div class="acts"><button class="btn ghost" id="cx">Close</button></div></div>`;
     modal.querySelectorAll('.chip[data-id]').forEach(c => c.onclick = () => { pick.has(c.dataset.id) ? pick.delete(c.dataset.id) : pick.add(c.dataset.id); paint(); });
     modal.querySelectorAll('.chip[data-d]').forEach(c => c.onclick = () => { d = c.dataset.d; paint(); });
@@ -255,13 +259,13 @@ QB.bossGame = function (ids, diff, bdef, opts = {}) {
   function drawShip(ctx, H) {
     const ang = Math.max(-.7, Math.min(.7, ((g.aim || g.W / 2) - g.sx) / 260)) * .4;
     ctx.save(); ctx.translate(g.sx, H - 38); ctx.rotate(ang);
-    // thruster
-    const fl = 16 + Math.random() * 10; const tg = ctx.createLinearGradient(0, 8, 0, 8 + fl * 2); tg.addColorStop(0, '#ffffff'); tg.addColorStop(.35, '#ffb347'); tg.addColorStop(1, 'rgba(255,80,20,0)'); ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(-7, 10); ctx.lineTo(0, 10 + fl * 2); ctx.lineTo(7, 10); ctx.fill();
+    if (window.ShipArt) ShipArt.draw(ctx, skin, g.clock, { thrust: 1 });
+    else { const fl = 16 + Math.random() * 10; const tg = ctx.createLinearGradient(0, 8, 0, 8 + fl * 2); tg.addColorStop(0, '#ffffff'); tg.addColorStop(.35, '#ffb347'); tg.addColorStop(1, 'rgba(255,80,20,0)'); ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(-7, 10); ctx.lineTo(0, 10 + fl * 2); ctx.lineTo(7, 10); ctx.fill();
     ctx.fillStyle = sc; ctx.shadowColor = sc; ctx.shadowBlur = 22; ctx.beginPath();
     if (skin.shape === 'dart') { ctx.moveTo(0, -30); ctx.lineTo(10, 18); ctx.lineTo(0, 10); ctx.lineTo(-10, 18); }
     else if (skin.shape === 'twin') { ctx.moveTo(0, -20); ctx.lineTo(8, 4); ctx.lineTo(24, 18); ctx.lineTo(8, 12); ctx.lineTo(0, 16); ctx.lineTo(-8, 12); ctx.lineTo(-24, 18); ctx.lineTo(-8, 4); }
     else { ctx.moveTo(0, -24); ctx.lineTo(18, 16); ctx.lineTo(0, 8); ctx.lineTo(-18, 16); }
-    ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 6.3); ctx.fill();
+    ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 6.3); ctx.fill(); }
     // shield bubble
     const sa = .1 + g.shield * .6 + Math.sin(g.clock * 3) * .03; ctx.strokeStyle = `rgba(150,230,255,${sa})`; ctx.lineWidth = 2 + g.shield * 3; ctx.beginPath(); ctx.arc(0, 0, 40, 0, 6.3); ctx.stroke();
     ctx.fillStyle = `rgba(150,230,255,${sa * .18})`; ctx.fill(); ctx.restore();
